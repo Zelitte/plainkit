@@ -206,4 +206,25 @@
 
   <!-- ↓↓↓ KEĎ PRIDÁŠ NOVÝ NÁSTROJ, SKOPÍRUJ BLOK <url>...</url> A ZMEŇ <loc> ↓↓↓ -->
 
+  <!-- Vodováha -->
+  <url>
+    <loc>https://plainkit.app/vodovaha</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
+
+  <!-- Hlukomer -->
+  <url>
+    <loc>https://plainkit.app/hlukomer</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
+
+  <!-- Ladička -->
+  <url>
+    <loc>https://plainkit.app/ladicka</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
+
 </urlset>
