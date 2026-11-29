@@ -1,0 +1,123 @@
+/* plainkit. — spoločný vzhľad meradiel (/vodovaha, /hlukomer, /ladicka …)
+   Fonty samohostené z /fonts/ — žiadne volania mimo plainkit.app. */
+@font-face{font-family:'Inter';font-style:normal;font-weight:400;font-display:swap;src:url(/fonts/inter-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
+@font-face{font-family:'Inter';font-style:normal;font-weight:400;font-display:swap;src:url(/fonts/inter-latin-ext-400-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;}
+@font-face{font-family:'Inter';font-style:normal;font-weight:500;font-display:swap;src:url(/fonts/inter-latin-500-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
+@font-face{font-family:'Inter';font-style:normal;font-weight:500;font-display:swap;src:url(/fonts/inter-latin-ext-500-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;}
+@font-face{font-family:'Inter';font-style:normal;font-weight:600;font-display:swap;src:url(/fonts/inter-latin-600-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
+@font-face{font-family:'Inter';font-style:normal;font-weight:600;font-display:swap;src:url(/fonts/inter-latin-ext-600-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;}
+@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:400;font-display:swap;src:url(/fonts/jetbrains-mono-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
+@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:400;font-display:swap;src:url(/fonts/jetbrains-mono-latin-ext-400-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;}
+@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:500;font-display:swap;src:url(/fonts/jetbrains-mono-latin-500-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
+@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:500;font-display:swap;src:url(/fonts/jetbrains-mono-latin-ext-500-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;}
+
+:root{
+  --bg:#07090f; --bg-2:#0a0f14; --panel:#0e141c; --panel-2:#111923;
+  --line:#1c2733; --line-2:#2a3846;
+  --txt:#e6edf3; --txt-dim:#8a99a8; --txt-faint:#5a6775;
+  --cyan:#00d4e8; --cyan-dim:rgba(0,212,232,.14); --yellow:#ffc629; --magenta:#ff3df2;
+  --mono:"JetBrains Mono",ui-monospace,monospace;
+  --radius:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{
+  font-family:"Inter",system-ui,sans-serif;
+  background:
+    radial-gradient(1200px 600px at 80% -10%, rgba(0,212,232,.07), transparent 60%),
+    radial-gradient(900px 500px at 10% 110%, rgba(255,61,242,.035), transparent 60%),
+    var(--bg);
+  color:var(--txt);min-height:100vh;line-height:1.5;
+  -webkit-font-smoothing:antialiased;padding:20px 14px 48px;
+}
+body::before{
+  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background-image:
+    linear-gradient(rgba(0,212,232,.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,212,232,.04) 1px, transparent 1px);
+  background-size:44px 44px;
+  -webkit-mask-image:radial-gradient(circle at 50% 30%, #000 0%, transparent 78%);
+          mask-image:radial-gradient(circle at 50% 30%, #000 0%, transparent 78%);
+}
+.wrap{max-width:620px;margin:0 auto}
+
+/* ── hlavička ── */
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+a.brand{font-family:var(--mono);font-weight:700;font-size:20px;letter-spacing:-.5px;color:var(--txt);text-decoration:none}
+a.brand b{color:var(--cyan)}
+a.brand:hover{opacity:.8}
+.head-right{margin-left:auto;display:flex;align-items:center;gap:12px}
+.banner{font-family:var(--mono);font-size:10.5px;letter-spacing:.04em;color:var(--txt-faint)}
+.lang{display:flex;gap:2px;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--bg-2)}
+.lang button{font-family:var(--mono);font-size:11px;text-transform:uppercase;background:transparent;border:none;color:var(--txt-faint);padding:5px 10px;border-radius:999px;cursor:pointer}
+.lang button.on{background:var(--cyan);color:#04141a;font-weight:700}
+
+.kicker{font-family:var(--mono);font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--cyan);margin:26px 0 4px}
+h1{font-size:clamp(26px,7vw,38px);font-weight:600;letter-spacing:-.03em;line-height:1.05;margin-bottom:6px}
+h1 .dot{color:var(--cyan)}
+.lede{color:var(--txt-dim);font-size:14.5px;max-width:52ch;margin-bottom:18px}
+
+/* ── panel prístroja ── */
+.instrument{
+  position:relative;background:linear-gradient(160deg,var(--panel),var(--bg-2));
+  border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-bottom:14px;overflow:hidden;
+}
+.instrument::after{ /* rohové značky ako na prístroji */
+  content:"";position:absolute;inset:8px;pointer-events:none;
+  background:
+    linear-gradient(var(--line-2),var(--line-2)) top left/12px 1px no-repeat,
+    linear-gradient(var(--line-2),var(--line-2)) top left/1px 12px no-repeat,
+    linear-gradient(var(--line-2),var(--line-2)) top right/12px 1px no-repeat,
+    linear-gradient(var(--line-2),var(--line-2)) top right/1px 12px no-repeat,
+    linear-gradient(var(--line-2),var(--line-2)) bottom left/12px 1px no-repeat,
+    linear-gradient(var(--line-2),var(--line-2)) bottom left/1px 12px no-repeat,
+    linear-gradient(var(--line-2),var(--line-2)) bottom right/12px 1px no-repeat,
+    linear-gradient(var(--line-2),var(--line-2)) bottom right/1px 12px no-repeat;
+}
+.status{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--txt-faint);display:flex;justify-content:space-between;gap:10px;margin-bottom:10px}
+.status .live{color:var(--cyan)}
+.status .live::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--cyan);margin-right:6px;vertical-align:1px;box-shadow:0 0 8px var(--cyan)}
+.readout{font-family:var(--mono);font-weight:400;color:var(--cyan);letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums;text-shadow:0 0 18px rgba(0,212,232,.35)}
+.readout.big{font-size:clamp(52px,17vw,84px)}
+.readout .u{font-size:.38em;color:var(--txt-dim);letter-spacing:0;margin-left:4px;text-shadow:none}
+.readout.warn{color:var(--yellow);text-shadow:0 0 18px rgba(255,198,41,.3)}
+.readout.ok{color:var(--cyan)}
+
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:14px}
+.metric{background:var(--panel-2);padding:10px 12px}
+.metric .k{font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--txt-faint);margin-bottom:3px}
+.metric .v{font-family:var(--mono);font-size:16px;color:var(--txt);font-variant-numeric:tabular-nums}
+
+/* ── ovládanie ── */
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.seg{display:flex;gap:2px;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--bg-2)}
+.seg button{font-family:var(--mono);font-size:12px;background:transparent;border:none;color:var(--txt-dim);padding:7px 14px;border-radius:999px;cursor:pointer}
+.seg button.on{background:var(--cyan-dim);color:var(--cyan)}
+.btn{
+  font-family:var(--mono);font-size:12.5px;background:var(--panel);color:var(--txt);
+  border:1px solid var(--line-2);border-radius:10px;padding:10px 14px;cursor:pointer;transition:border-color .15s,color .15s;
+}
+.btn:hover{border-color:var(--cyan);color:var(--cyan)}
+.btn.on{border-color:var(--cyan);color:var(--cyan);background:var(--cyan-dim)}
+.btn.primary{background:var(--cyan);color:#04141a;border-color:var(--cyan);font-weight:700}
+.btn:disabled{opacity:.45;cursor:default}
+
+/* ── štart (iPhone povolí senzory/mikrofón len po ťuknutí) ── */
+.start{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;padding:28px 8px}
+.start .btn.primary{font-size:15px;padding:14px 28px;border-radius:12px}
+.start p{font-size:13px;color:var(--txt-dim);max-width:40ch}
+.msg{font-family:var(--mono);font-size:12.5px;color:var(--yellow);line-height:1.6;padding:6px 0}
+
+/* ── čestná poznámka ── */
+.note{font-family:var(--mono);font-size:11.5px;line-height:1.65;color:var(--txt-faint);border-left:2px solid var(--line-2);padding:2px 0 2px 12px;margin:14px 0}
+.note.approx{border-left-color:var(--yellow);color:var(--txt-dim)}
+.note.approx b{color:var(--yellow);font-weight:500}
+
+.hidden{display:none!important}
+
+footer{margin-top:32px;padding-top:16px;border-top:1px solid var(--line);font-family:var(--mono);font-size:11px;color:var(--txt-faint);line-height:1.8}
+footer a{color:var(--txt-dim);text-decoration:none;border-bottom:1px solid var(--line)}
+footer a:hover{color:var(--cyan)}
+
+@media (max-width:420px){ .banner{display:none} .metric .v{font-size:14.5px} }
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

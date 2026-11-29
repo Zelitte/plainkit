@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#07090f">
+<title>Ladička online — gitara, ukulele, chromatická · plainkit.</title>
+<meta name="description" content="Ladička v telefóne cez mikrofón: chromatická, gitara, ukulele, nastaviteľné A4. Zvuk sa nenahráva ani neodosiela. Bez reklám, bez registrácie. Online tuner.">
+<link rel="canonical" href="https://plainkit.app/ladicka">
+<link rel="stylesheet" href="/spolocne/meradla.css">
+<style>
+.note-big{display:flex;align-items:flex-start;justify-content:center;gap:2px;margin-top:4px}
+.note-big .readout{font-size:clamp(64px,22vw,104px)}
+.note-big sub{font-family:var(--mono);font-size:22px;color:var(--txt-dim);margin-top:auto;margin-bottom:10px}
+.gauge{display:block;width:100%;max-width:420px;margin:0 auto;height:auto}
+.gauge .tk{stroke:var(--line-2);stroke-width:2}
+.gauge .tk.z{stroke:var(--cyan);stroke-width:3}
+.gauge .zone{fill:rgba(0,212,232,.12)}
+.gauge .nd{stroke:var(--yellow);stroke-width:3;stroke-linecap:round;transition:transform .08s linear;transform-origin:160px 170px}
+.gauge .nd.ok{stroke:var(--cyan);filter:drop-shadow(0 0 6px rgba(0,212,232,.8))}
+.gauge text{fill:var(--txt-faint);font:11px var(--mono)}
+.hint{text-align:center;font-family:var(--mono);font-size:13px;color:var(--txt-dim);min-height:20px;margin-top:4px}
+.hint.ok{color:var(--cyan)}
+.strings{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.strings button{font-family:var(--mono);font-size:15px;min-width:46px;padding:10px 0;background:var(--panel);color:var(--txt-dim);border:1px solid var(--line-2);border-radius:10px;cursor:pointer}
+.strings button.near{border-color:var(--cyan);color:var(--cyan);background:var(--cyan-dim)}
+.strings button.play{box-shadow:0 0 0 2px var(--magenta)}
+#hz{text-transform:none;letter-spacing:.04em}
+.a4{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12px;color:var(--txt-dim)}
+.a4 .btn{padding:8px 12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="brand" href="/">plainkit<b>.</b></a>
+    <div class="head-right">
+      <div class="banner">no ads · no signup · no tracking</div>
+      <div class="lang" role="group" aria-label="Jazyk / Language">
+        <button data-lang="sk" class="on">SK</button><button data-lang="en">EN</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="kicker" data-i="kicker">nástroje telefónu</div>
+  <h1><span data-i="h1">Ladička</span><span class="dot">.</span></h1>
+  <p class="lede" data-i="lede">Brnkni na strunu pri telefóne. Ladička počúva mikrofónom a ukáže, či je tón nižšie alebo vyššie.</p>
+
+  <div class="instrument" id="startCard">
+    <div class="start">
+      <button class="btn primary" id="startBtn" data-i="start">Spustiť ladičku</button>
+      <p data-i="startNote">Prehliadač sa spýta na mikrofón. Nič sa nenahráva ani neodosiela.</p>
+      <div class="msg hidden" id="startMsg"></div>
+    </div>
+  </div>
+
+  <div id="app" class="hidden">
+    <div class="row">
+      <div class="seg" role="group">
+        <button data-inst="chrom" class="on" data-i="iChrom">Chromatická</button>
+        <button data-inst="guitar" data-i="iGuitar">Gitara</button>
+        <button data-inst="uke" data-i="iUke">Ukulele</button>
+      </div>
+    </div>
+
+    <div class="instrument">
+      <div class="status"><span id="st" class="live">live</span><span id="hz">— Hz</span></div>
+      <div class="note-big"><div class="readout" id="nm">—</div><sub id="oc"></sub></div>
+      <svg class="gauge" viewBox="0 0 320 190" aria-hidden="true">
+        <path class="zone" d="M160 170 L146.1 31.7 A139 139 0 0 1 173.9 31.7 Z"/>
+        <g id="ticks"></g>
+        <text x="14" y="186">−50</text><text x="150" y="20">0</text><text x="284" y="186">+50</text>
+        <line id="nd" class="nd" x1="160" y1="170" x2="160" y2="40"/>
+        <circle cx="160" cy="170" r="5" fill="#2a3846"/>
+      </svg>
+      <div class="hint" id="hint"></div>
+      <div class="strings hidden" id="strings"></div>
+    </div>
+
+    <div class="row a4">
+      <span>A4</span>
+      <button class="btn" id="a4Dn">−1</button>
+      <span id="a4V">440 Hz</span>
+      <button class="btn" id="a4Up">+1</button>
+    </div>
+    <p class="note" data-i="noteHow">V režime Gitara a Ukulele ťukni na strunu a zahrá referenčný tón. Najlepšie funguje v tichu, s telefónom blízko nástroja. Jednu strunu naraz.</p>
+  </div>
+
+  <footer>
+    <a href="/">← plainkit.</a> &nbsp;·&nbsp; <a href="/politika" data-i="fPriv">Súkromie</a><br>
+    <span data-i="fTag">Zvuk sa spracúva len v tomto prehliadači a nenahráva sa. Žiadne požiadavky mimo plainkit.app.</span>
+  </footer>
+</div>
+
+<script src="/spolocne/senzory.js"></script>
+<script>
+/* ==PITCH== — detekcia výšky tónu (YIN), testované v Node */
+function pkYin(x, sr, fmin, fmax, thr) {
+  var W = Math.min(1536, Math.floor(x.length / 2));
+  var tMin = Math.max(2, Math.floor(sr / fmax)), tMax = Math.min(x.length - W - 1, Math.ceil(sr / fmin));
+  if (tMax <= tMin + 2) return null;
+  var d = new Float32Array(tMax + 2), run = 0, tau, i;
+  d[0] = 1;
+  for (tau = 1; tau <= tMax + 1; tau++) {
+    var s = 0;
+    for (i = 0; i < W; i++) { var df = x[i] - x[i + tau]; s += df * df; }
+    run += s; d[tau] = run ? s * tau / run : 1;
+  }
+  var best = -1;
+  for (tau = tMin; tau <= tMax; tau++) {
+    if (d[tau] < thr) { while (tau + 1 <= tMax && d[tau + 1] < d[tau]) tau++; best = tau; break; }
+  }
+  if (best < 0) return null;
+  var a = d[best - 1], b = d[best], c = d[best + 1], den = a - 2 * b + c;
+  var shift = den ? 0.5 * (a - c) / den : 0;
+  return { f: sr / (best + shift), p: 1 - b };
+}
+function pkNote(f, a4) {        // → { midi, cents }
+  var m = 69 + 12 * Math.log2(f / a4), r = Math.round(m);
+  return { midi: r, cents: (m - r) * 100 };
+}
+/* ==/PITCH== */
+
+(function () {
+  'use strict';
+  var T = {
+    sk: {
+      title: 'Ladička online — gitara, ukulele, chromatická · plainkit.', kicker: 'nástroje telefónu', h1: 'Ladička',
+      lede: 'Brnkni na strunu pri telefóne. Ladička počúva mikrofónom a ukáže, či je tón nižšie alebo vyššie.',
+      start: 'Spustiť ladičku', startNote: 'Prehliadač sa spýta na mikrofón. Nič sa nenahráva ani neodosiela.',
+      denied: 'Prístup k mikrofónu je zamietnutý. Povoľ ho v nastaveniach prehliadača pre plainkit.app a obnov stránku.',
+      none: 'Tento prehliadač nedovoľuje použiť mikrofón.',
+      iChrom: 'Chromatická', iGuitar: 'Gitara', iUke: 'Ukulele', live: 'live', listen: 'počúvam…',
+      ok: '✓ naladené', low: 'nízko — pritiahni ↑', high: 'vysoko — povoľ ↓',
+      names: ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'B', 'H'],
+      noteHow: 'V režime Gitara a Ukulele ťukni na strunu a zahrá referenčný tón. Najlepšie funguje v tichu, s telefónom blízko nástroja. Jednu strunu naraz.',
+      fPriv: 'Súkromie', fTag: 'Zvuk sa spracúva len v tomto prehliadači a nenahráva sa. Žiadne požiadavky mimo plainkit.app.'
+    },
+    en: {
+      title: 'Online tuner — guitar, ukulele, chromatic · plainkit.', kicker: 'phone tools', h1: 'Tuner',
+      lede: 'Pluck a string near the phone. The tuner listens through the microphone and shows whether the note is flat or sharp.',
+      start: 'Start the tuner', startNote: 'Your browser will ask for the microphone. Nothing is recorded or sent.',
+      denied: 'Microphone access was denied. Allow it in your browser settings for plainkit.app and reload the page.',
+      none: 'This browser does not allow microphone use.',
+      iChrom: 'Chromatic', iGuitar: 'Guitar', iUke: 'Ukulele', live: 'live', listen: 'listening…',
+      ok: '✓ in tune', low: 'flat — tighten ↑', high: 'sharp — loosen ↓',
+      names: ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'],
+      noteHow: 'In Guitar and Ukulele mode, tap a string to play its reference tone. Works best in a quiet room with the phone close to the instrument. One string at a time.',
+      fPriv: 'Privacy', fTag: 'Sound is processed only in this browser and is not recorded. No requests outside plainkit.app.'
+    }
+  };
+  var L = PK.i18n(T, function () { strings(); }), t = L.t, $ = function (id) { return document.getElementById(id); };
+
+  var INST = { guitar: [40, 45, 50, 55, 59, 64], uke: [67, 60, 64, 69] };   // MIDI: E2 A2 D3 G3 H3 E4 · G4 C4 E4 A4
+  var inst = 'chrom', a4 = PK.store.get('pk_tuner_a4', 440);
+  var mic = null, buf = null, hist = [], shown = null, lastSeen = 0, frame = 0, osc = null;
+
+  // stupnica −50…+50 centov
+  (function () {
+    var g = $('ticks'), h = '';
+    for (var c = -50; c <= 50; c += 5) {
+      var a = c / 50 * 60 * Math.PI / 180, r1 = 139, r2 = c % 25 === 0 ? 118 : 128;
+      h += '<line class="tk' + (c === 0 ? ' z' : '') + '" x1="' + (160 + r1 * Math.sin(a)).toFixed(1) + '" y1="' + (170 - r1 * Math.cos(a)).toFixed(1) +
+        '" x2="' + (160 + r2 * Math.sin(a)).toFixed(1) + '" y2="' + (170 - r2 * Math.cos(a)).toFixed(1) + '"/>';
+    }
+    g.innerHTML = h;
+  })();
+
+  function nameOf(m) { return t('names')[((m % 12) + 12) % 12]; }
+  function octOf(m) { return Math.floor(m / 12) - 1; }
+  function freqOf(m) { return a4 * Math.pow(2, (m - 69) / 12); }
+
+  function strings() {
+    var box = $('strings');
+    box.classList.toggle('hidden', inst === 'chrom');
+    box.innerHTML = '';
+    if (inst === 'chrom') return;
+    INST[inst].forEach(function (m) {
+      var b = document.createElement('button');
+      b.textContent = nameOf(m); b.title = nameOf(m) + octOf(m) + ' · ' + freqOf(m).toFixed(1) + ' Hz';
+      b.dataset.m = m; b.onclick = function () { play(m, b); };
+      box.appendChild(b);
+    });
+  }
+  function play(m, el) {                           // referenčný tón 1,5 s
+    if (!mic) return;
+    var ctx = mic.ctx;
+    if (osc) try { osc.stop(); } catch (e) {}
+    var o = ctx.createOscillator(), g = ctx.createGain(), now = ctx.currentTime;
+    o.type = 'triangle'; o.frequency.value = freqOf(m);
+    g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(0.25, now + 0.03); g.gain.exponentialRampToValueAtTime(0.001, now + 1.5);
+    o.connect(g); g.connect(ctx.destination); o.start(now); o.stop(now + 1.55); osc = o;
+    el.classList.add('play'); setTimeout(function () { el.classList.remove('play'); }, 1500);
+  }
+
+  function tick() {
+    requestAnimationFrame(tick);
+    if (!mic || ++frame % 3) return;               // ~20× za sekundu stačí
+    mic.analyser.getFloatTimeDomainData(buf);
+    var ms = 0; for (var i = 0; i < buf.length; i++) ms += buf[i] * buf[i];
+    var rms = Math.sqrt(ms / buf.length), now = performance.now();
+    var r = rms > 0.004 ? pkYin(buf, mic.sampleRate, 38, 1400, 0.12) : null;
+    if (r && r.p > 0.8) {
+      hist.push(r.f); if (hist.length > 5) hist.shift();
+      var f = hist.slice().sort(function (a, b) { return a - b; })[hist.length >> 1];
+      var n = pkNote(f, a4), midi = n.midi, cents = n.cents;
+      if (inst !== 'chrom') {                      // ladíme k najbližšej strune
+        var near = INST[inst].reduce(function (b, m) { return Math.abs(m - (69 + 12 * Math.log2(f / a4))) < Math.abs(b - (69 + 12 * Math.log2(f / a4))) ? m : b; });
+        midi = near; cents = 1200 * Math.log2(f / freqOf(near));
+      }
+      shown = shown && shown.midi === midi ? { midi: midi, cents: shown.cents + 0.35 * (cents - shown.cents), f: f } : { midi: midi, cents: cents, f: f };
+      lastSeen = now;
+      render();
+    } else if (now - lastSeen > 1500) { hist = []; shown = null; render(); }
+  }
+  function render() {
+    var nd = $('nd'), hint = $('hint');
+    if (!shown) {
+      $('nm').textContent = '—'; $('nm').className = 'readout'; $('oc').textContent = ''; $('hz').textContent = '— Hz';
+      nd.style.transform = 'rotate(0deg)'; nd.setAttribute('class', 'nd'); hint.textContent = t('listen'); hint.className = 'hint';
+      document.querySelectorAll('#strings button').forEach(function (b) { b.classList.remove('near'); });
+      return;
+    }
+    var c = Math.max(-50, Math.min(50, shown.cents)), ok = Math.abs(shown.cents) < 5;
+    $('nm').textContent = nameOf(shown.midi);
+    $('nm').className = 'readout' + (ok ? ' ok' : ' warn');
+    $('oc').textContent = octOf(shown.midi);
+    $('hz').textContent = shown.f.toFixed(1) + ' Hz → ' + freqOf(shown.midi).toFixed(1);
+    nd.style.transform = 'rotate(' + (c / 50 * 60).toFixed(1) + 'deg)';
+    nd.setAttribute('class', 'nd' + (ok ? ' ok' : ''));
+    hint.textContent = (ok ? t('ok') : (shown.cents < 0 ? t('low') : t('high'))) + '  ' + (function (c) { c = Math.round(c); return (c > 0 ? '+' : c < 0 ? '−' : '±') + Math.abs(c); })(shown.cents) + ' ¢';
+    hint.className = 'hint' + (ok ? ' ok' : '');
+    document.querySelectorAll('#strings button').forEach(function (b) { b.classList.toggle('near', +b.dataset.m === shown.midi); });
+  }
+
+  document.querySelectorAll('.seg button').forEach(function (b) {
+    b.onclick = function () {
+      inst = b.getAttribute('data-inst');
+      document.querySelectorAll('.seg button').forEach(function (x) { x.classList.toggle('on', x === b); });
+      shown = null; strings(); render();
+    };
+  });
+  function setA4(v) { a4 = Math.max(415, Math.min(466, v)); PK.store.set('pk_tuner_a4', a4); $('a4V').textContent = a4 + ' Hz'; strings(); }
+  $('a4Up').onclick = function () { setA4(a4 + 1); };
+  $('a4Dn').onclick = function () { setA4(a4 - 1); };
+
+  function fail(key) { var m = $('startMsg'); m.textContent = t(key); m.classList.remove('hidden'); $('startBtn').disabled = false; }
+  $('startBtn').onclick = function () {
+    $('startBtn').disabled = true;
+    PK.mic.open(4096).then(function (m) {
+      mic = m; buf = new Float32Array(m.analyser.fftSize);
+      $('startCard').classList.add('hidden'); $('app').classList.remove('hidden');
+      PK.wake.on(); render(); requestAnimationFrame(tick);
+    }, function (e) { fail(e && e.message === 'unsupported' ? 'none' : 'denied'); });
+  };
+  document.addEventListener('visibilitychange', function () {
+    if (mic && mic.ctx.state !== 'closed') { if (document.hidden) mic.ctx.suspend(); else mic.ctx.resume(); }
+  });
+  setA4(a4);
+})();
+</script>
+</body>
+</html>

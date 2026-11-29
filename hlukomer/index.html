@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#07090f">
+<title>Hlukomer online · plainkit.</title>
+<meta name="description" content="Hlukomer v telefóne — orientačná hladina hluku v dB, minimum, priemer a maximum. Zvuk sa nenahráva ani neodosiela. Bez reklám, bez registrácie. Sound level meter.">
+<link rel="canonical" href="https://plainkit.app/hlukomer">
+<link rel="stylesheet" href="/spolocne/meradla.css">
+<style>
+.bar{position:relative;height:22px;border:1px solid var(--line-2);border-radius:6px;margin:16px 0 4px;overflow:hidden;background:
+  repeating-linear-gradient(90deg,transparent 0 calc(100%/18 - 1px),var(--line) calc(100%/18 - 1px) calc(100%/18))}
+.bar .fill{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,rgba(0,212,232,.35),var(--cyan) 60%,var(--yellow) 82%,var(--magenta));
+  -webkit-mask:repeating-linear-gradient(90deg,#000 0 6px,transparent 6px 8px);mask:repeating-linear-gradient(90deg,#000 0 6px,transparent 6px 8px)}
+.bar .peak{position:absolute;top:0;bottom:0;width:2px;background:var(--txt);left:0;opacity:.8}
+.scale{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;color:var(--txt-faint)}
+.refs{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-family:var(--mono);font-size:11.5px;color:var(--txt-dim);margin-top:12px}
+.refs .db{color:var(--txt-faint);text-align:right}
+.refs .now{color:var(--cyan)}
+canvas{display:block;width:100%;height:110px;margin-top:14px;border:1px solid var(--line);border-radius:10px;background:var(--bg-2)}
+.offset{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12px;color:var(--txt-dim)}
+.offset .btn{padding:8px 12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="brand" href="/">plainkit<b>.</b></a>
+    <div class="head-right">
+      <div class="banner">no ads · no signup · no tracking</div>
+      <div class="lang" role="group" aria-label="Jazyk / Language">
+        <button data-lang="sk" class="on">SK</button><button data-lang="en">EN</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="kicker" data-i="kicker">nástroje telefónu</div>
+  <h1><span data-i="h1">Hlukomer</span><span class="dot">.</span></h1>
+  <p class="lede" data-i="lede">Orientačne zmeria, aký je okolo teba hluk. Zvuk sa len analyzuje v pamäti — nenahráva sa a nikam neodchádza.</p>
+
+  <div class="instrument" id="startCard">
+    <div class="start">
+      <button class="btn primary" id="startBtn" data-i="start">Spustiť hlukomer</button>
+      <p data-i="startNote">Prehliadač sa spýta na mikrofón. Nič sa nenahráva ani neodosiela.</p>
+      <div class="msg hidden" id="startMsg"></div>
+    </div>
+  </div>
+
+  <div id="app" class="hidden">
+    <div class="instrument">
+      <div class="status"><span id="st" class="live">live</span><span data-i="unweighted">nevážené · nie dB(A)</span></div>
+      <div class="readout big" id="big">—<span class="u">dB</span></div>
+      <div class="bar"><div class="fill" id="fill"></div><div class="peak" id="peak"></div></div>
+      <div class="scale"><span>30</span><span>45</span><span>60</span><span>75</span><span>90</span><span>105</span><span>120</span></div>
+      <div class="metrics">
+        <div class="metric"><div class="k" data-i="kMin">min</div><div class="v" id="vMin">—</div></div>
+        <div class="metric"><div class="k" data-i="kAvg">priemer</div><div class="v" id="vAvg">—</div></div>
+        <div class="metric"><div class="k" data-i="kMax">max</div><div class="v" id="vMax">—</div></div>
+      </div>
+      <canvas id="hist" width="600" height="220" aria-hidden="true"></canvas>
+      <div class="refs" id="refs"></div>
+    </div>
+
+    <div class="row">
+      <button class="btn" id="pauseBtn" data-i="pause">Pauza</button>
+      <button class="btn" id="resetBtn" data-i="reset">Vynulovať</button>
+    </div>
+    <div class="row offset">
+      <span data-i="offLbl">korekcia</span>
+      <button class="btn" id="offDn">−1</button>
+      <span id="offV">+0 dB</span>
+      <button class="btn" id="offUp">+1</button>
+    </div>
+
+    <p class="note approx"><b>≈</b> <span data-i="noteAcc">Orientačná hodnota. Mikrofón v telefóne nie je kalibrovaný a každý model počuje inak — číslo sa môže líšiť aj o 10 dB a viac. Ak máš skutočný hlukomer, porovnaj a nastav korekciu (uloží sa v tomto prehliadači). Na porovnanie „hlučnejšie / tichšie“ na tom istom telefóne to stačí.</span></p>
+    <p class="note" data-i="noteHow">Priemer je energetický (Leq) od spustenia alebo vynulovania. Hlasné zvuky nad ~110 dB môže telefón orezať.</p>
+  </div>
+
+  <footer>
+    <a href="/">← plainkit.</a> &nbsp;·&nbsp; <a href="/politika" data-i="fPriv">Súkromie</a><br>
+    <span data-i="fTag">Zvuk sa spracúva len v tomto prehliadači a nenahráva sa. Žiadne požiadavky mimo plainkit.app.</span>
+  </footer>
+</div>
+
+<script src="/spolocne/senzory.js"></script>
+<script>
+(function () {
+  'use strict';
+  var T = {
+    sk: {
+      title: 'Hlukomer online · plainkit.', kicker: 'nástroje telefónu', h1: 'Hlukomer',
+      lede: 'Orientačne zmeria, aký je okolo teba hluk. Zvuk sa len analyzuje v pamäti — nenahráva sa a nikam neodchádza.',
+      start: 'Spustiť hlukomer', startNote: 'Prehliadač sa spýta na mikrofón. Nič sa nenahráva ani neodosiela.',
+      denied: 'Prístup k mikrofónu je zamietnutý. Povoľ ho v nastaveniach prehliadača pre plainkit.app a obnov stránku.',
+      none: 'Tento prehliadač nedovoľuje použiť mikrofón.',
+      live: 'live', paused: 'pauza', unweighted: 'nevážené · nie dB(A)',
+      kMin: 'min', kAvg: 'priemer', kMax: 'max', pause: 'Pauza', resume: 'Pokračovať', reset: 'Vynulovať', offLbl: 'korekcia',
+      r: [[30, 'šepot'], [40, 'tichá izba'], [60, 'bežný rozhovor'], [70, 'rušná ulica'], [85, 'dlhodobo škodí sluchu'], [100, 'koncert, motorová píla']],
+      noteAcc: 'Orientačná hodnota. Mikrofón v telefóne nie je kalibrovaný a každý model počuje inak — číslo sa môže líšiť aj o 10 dB a viac. Ak máš skutočný hlukomer, porovnaj a nastav korekciu (uloží sa v tomto prehliadači). Na porovnanie „hlučnejšie / tichšie“ na tom istom telefóne to stačí.',
+      noteHow: 'Priemer je energetický (Leq) od spustenia alebo vynulovania. Hlasné zvuky nad ~110 dB môže telefón orezať.',
+      fPriv: 'Súkromie', fTag: 'Zvuk sa spracúva len v tomto prehliadači a nenahráva sa. Žiadne požiadavky mimo plainkit.app.'
+    },
+    en: {
+      title: 'Sound level meter online · plainkit.', kicker: 'phone tools', h1: 'Sound meter',
+      lede: 'A rough measure of how loud it is around you. Sound is only analysed in memory — it is not recorded and goes nowhere.',
+      start: 'Start the meter', startNote: 'Your browser will ask for the microphone. Nothing is recorded or sent.',
+      denied: 'Microphone access was denied. Allow it in your browser settings for plainkit.app and reload the page.',
+      none: 'This browser does not allow microphone use.',
+      live: 'live', paused: 'paused', unweighted: 'unweighted · not dB(A)',
+      kMin: 'min', kAvg: 'average', kMax: 'max', pause: 'Pause', resume: 'Resume', reset: 'Reset', offLbl: 'offset',
+      r: [[30, 'whisper'], [40, 'quiet room'], [60, 'normal conversation'], [70, 'busy street'], [85, 'harms hearing over time'], [100, 'concert, chainsaw']],
+      noteAcc: 'A rough value. A phone microphone is not calibrated and every model hears differently — the number can be off by 10 dB or more. If you have a real sound meter, compare and set the offset (saved in this browser). For "louder / quieter" on the same phone it is good enough.',
+      noteHow: 'The average is energy-based (Leq) since start or reset. Very loud sounds above ~110 dB may be clipped by the phone.',
+      fPriv: 'Privacy', fTag: 'Sound is processed only in this browser and is not recorded. No requests outside plainkit.app.'
+    }
+  };
+  var L = PK.i18n(T, function () { refs(); btns(); });
+  var t = L.t, $ = function (id) { return document.getElementById(id); };
+
+  // dB ≈ dBFS + BASE + korekcia. BASE je odhad, nie kalibrácia (viď poznámku na stránke).
+  var BASE = 100, LO = 30, HI = 120;
+  var off = PK.store.get('pk_noise_offset', 0);
+  var mic = null, paused = false, buf = null;
+  var fastMS = 0, startT = 0, eSum = 0, eN = 0, mn = Infinity, mx = -Infinity, cur = null, peakHold = -Infinity, peakT = 0;
+  var hist = [], lastH = 0, lastTick = 0;
+
+  function refs() {
+    $('refs').innerHTML = '';
+    t('r').forEach(function (r) {
+      var a = document.createElement('div'); a.className = 'db'; a.textContent = '≈' + r[0];
+      var b = document.createElement('div'); b.textContent = r[1];
+      a.dataset.db = r[0]; b.dataset.db = r[0];
+      $('refs').appendChild(a); $('refs').appendChild(b);
+    });
+  }
+  function btns() {
+    $('pauseBtn').textContent = paused ? t('resume') : t('pause');
+    $('offV').textContent = (off >= 0 ? '+' : '−') + Math.abs(off) + ' dB';
+  }
+  function pct(db) { return Math.max(0, Math.min(100, (db - LO) / (HI - LO) * 100)); }
+  function reset() { startT = performance.now(); eSum = 0; eN = 0; mn = Infinity; mx = -Infinity; peakHold = -Infinity; hist = []; }
+
+  function tick() {
+    requestAnimationFrame(tick);
+    if (!mic || paused) return;
+    var now = performance.now(), an = mic.analyser;
+    an.getFloatTimeDomainData(buf);
+    var ms = 0; for (var i = 0; i < buf.length; i++) ms += buf[i] * buf[i];
+    ms /= buf.length;
+    var dt = lastTick ? Math.min(0.25, (now - lastTick) / 1000) : 0.016; lastTick = now;
+    fastMS = fastMS ? fastMS + (1 - Math.exp(-dt / 0.125)) * (ms - fastMS) : ms;   // „fast“ 125 ms
+    var db = 10 * Math.log10(Math.max(fastMS, 1e-12)) + BASE + off;
+    cur = db;
+    if (now - startT > 800) {                       // prvé okamihy mikrofón ešte nabieha
+      eSum += ms; eN++;
+      if (db < mn) mn = db; if (db > mx) mx = db;
+    }
+    if (db > peakHold || now - peakT > 1500) { peakHold = db; peakT = now; }
+    if (now - lastH > 100) { hist.push(db); if (hist.length > 300) hist.shift(); lastH = now; drawHist(); }
+
+    var big = $('big');
+    big.firstChild.nodeValue = Math.max(0, db).toFixed(0);
+    big.className = 'readout big' + (db >= 85 ? ' warn' : '');
+    $('fill').style.width = pct(db) + '%';
+    $('peak').style.left = 'calc(' + pct(peakHold) + '% - 1px)';
+    if (eN) {
+      $('vMin').textContent = mn.toFixed(0);
+      $('vMax').textContent = mx.toFixed(0);
+      $('vAvg').textContent = (10 * Math.log10(eSum / eN) + BASE + off).toFixed(0);
+    }
+    var rs = $('refs').children, best = null;
+    for (var j = 0; j < rs.length; j += 2) if (db >= +rs[j].dataset.db - 5) best = j;
+    for (var k = 0; k < rs.length; k++) rs[k].classList.toggle('now', best !== null && (k === best || k === best + 1));
+  }
+
+  function drawHist() {
+    var c = $('hist'), g = c.getContext('2d'), W = c.width, H = c.height;
+    g.clearRect(0, 0, W, H);
+    g.strokeStyle = 'rgba(42,56,70,.8)'; g.lineWidth = 1; g.font = '18px "JetBrains Mono", monospace'; g.fillStyle = '#5a6775';
+    [40, 60, 80, 100].forEach(function (d) {
+      var y = H - (d - LO) / (HI - LO) * H;
+      g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); g.fillText(d, 6, y - 4);
+    });
+    if (hist.length < 2) return;
+    g.beginPath();
+    hist.forEach(function (d, i) {
+      var x = W - (hist.length - 1 - i) * (W / 299), y = H - pct(d) / 100 * H;
+      if (i) g.lineTo(x, y); else g.moveTo(x, y);
+    });
+    g.strokeStyle = '#00d4e8'; g.lineWidth = 2.5; g.shadowColor = 'rgba(0,212,232,.6)'; g.shadowBlur = 8; g.stroke(); g.shadowBlur = 0;
+  }
+
+  $('pauseBtn').onclick = function () {
+    paused = !paused; btns();
+    $('st').textContent = paused ? t('paused') : t('live'); $('st').className = paused ? '' : 'live';
+    if (paused) PK.wake.off(); else PK.wake.on();
+  };
+  $('resetBtn').onclick = reset;
+  $('offUp').onclick = function () { off = Math.min(40, off + 1); PK.store.set('pk_noise_offset', off); btns(); };
+  $('offDn').onclick = function () { off = Math.max(-40, off - 1); PK.store.set('pk_noise_offset', off); btns(); };
+
+  function fail(key) { var m = $('startMsg'); m.textContent = t(key); m.classList.remove('hidden'); $('startBtn').disabled = false; }
+  $('startBtn').onclick = function () {
+    $('startBtn').disabled = true;
+    PK.mic.open(2048).then(function (m) {
+      mic = m; buf = new Float32Array(m.analyser.fftSize);
+      $('startCard').classList.add('hidden'); $('app').classList.remove('hidden');
+      PK.wake.on(); reset(); requestAnimationFrame(tick);
+    }, function (e) { fail(e && e.message === 'unsupported' ? 'none' : 'denied'); });
+  };
+  refs(); btns();
+  document.addEventListener('visibilitychange', function () {   // na pozadí nemeriame
+    if (mic && mic.ctx.state !== 'closed') { if (document.hidden) mic.ctx.suspend(); else mic.ctx.resume(); }
+  });
+})();
+</script>
+</body>
+</html>

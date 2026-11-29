@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#07090f">
+<title>Vodováha online · plainkit.</title>
+<meta name="description" content="Vodováha a sklonomer v telefóne, priamo v prehliadači. Kalibrácia otočením, sklon v stupňoch aj percentách. Bez reklám, bez registrácie, bez sledovania. Spirit level & inclinometer.">
+<link rel="canonical" href="https://plainkit.app/vodovaha">
+<link rel="stylesheet" href="/spolocne/meradla.css">
+<style>
+.vial{display:block;margin:6px auto 0;width:min(78vw,300px);height:auto;touch-action:manipulation}
+.tube{display:block;width:100%;height:auto;margin:6px 0 0}
+.bub{fill:rgba(0,212,232,.22);stroke:var(--cyan);stroke-width:2;filter:drop-shadow(0 0 8px rgba(0,212,232,.6))}
+.bub.lvl{fill:rgba(0,212,232,.45)}
+.ring{fill:none;stroke:var(--line-2);stroke-width:1}
+.ring.r1{stroke:var(--cyan);stroke-opacity:.55}
+.tick{stroke:var(--line-2);stroke-width:1}
+.lbl{fill:var(--txt-faint);font:10px var(--mono)}
+.center{display:flex;align-items:baseline;justify-content:center;gap:10px;margin-top:12px}
+.badge{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--cyan);border:1px solid var(--cyan);border-radius:999px;padding:3px 10px;visibility:hidden}
+.badge.on{visibility:visible;box-shadow:0 0 12px rgba(0,212,232,.35)}
+.cal{background:var(--panel-2);border:1px solid var(--cyan);border-radius:10px;padding:12px 14px;margin-top:12px;font-size:13.5px}
+.cal .step{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--cyan);margin-bottom:4px}
+.cal .row{margin:10px 0 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="brand" href="/">plainkit<b>.</b></a>
+    <div class="head-right">
+      <div class="banner">no ads · no signup · no tracking</div>
+      <div class="lang" role="group" aria-label="Jazyk / Language">
+        <button data-lang="sk" class="on">SK</button><button data-lang="en">EN</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="kicker" data-i="kicker">nástroje telefónu</div>
+  <h1><span data-i="h1">Vodováha</span><span class="dot">.</span></h1>
+  <p class="lede" data-i="lede">Polož telefón na plochu alebo ho opri hranou. Meria gyroskop a akcelerometer priamo v prehliadači.</p>
+
+  <!-- štart: iPhone povolí senzory len po ťuknutí -->
+  <div class="instrument" id="startCard">
+    <div class="start">
+      <button class="btn primary" id="startBtn" data-i="start">Spustiť vodováhu</button>
+      <p data-i="startNote">Prehliadač sa môže spýtať na prístup k pohybu. Údaje zostávajú v telefóne, nič sa neodosiela.</p>
+      <div class="msg hidden" id="startMsg"></div>
+    </div>
+  </div>
+
+  <div id="app" class="hidden">
+    <div class="row">
+      <div class="seg" role="group">
+        <button data-mode="flat" class="on" data-i="mFlat">Plocha</button>
+        <button data-mode="edge" data-i="mEdge">Hrana</button>
+      </div>
+    </div>
+
+    <div class="instrument">
+      <div class="status"><span id="st" class="live">live</span><span id="calSt"></span></div>
+
+      <!-- PLOCHA: kruhová libela -->
+      <div id="flatView">
+        <svg class="vial" viewBox="0 0 300 300" aria-hidden="true">
+          <circle cx="150" cy="150" r="140" class="ring"/>
+          <circle cx="150" cy="150" r="99" class="ring"/>
+          <circle cx="150" cy="150" r="63" class="ring"/>
+          <circle cx="150" cy="150" r="44" class="ring r1"/>
+          <line x1="10" y1="150" x2="290" y2="150" class="tick"/>
+          <line x1="150" y1="10" x2="150" y2="290" class="tick"/>
+          <text x="196" y="146" class="lbl">1°</text><text x="215" y="146" class="lbl">2°</text>
+          <text x="251" y="146" class="lbl">5°</text><text x="276" y="146" class="lbl">10°</text>
+          <circle id="bub" cx="150" cy="150" r="20" class="bub"/>
+        </svg>
+      </div>
+
+      <!-- HRANA: rúrková libela -->
+      <div id="edgeView" class="hidden">
+        <svg class="tube" viewBox="0 0 320 70" aria-hidden="true">
+          <rect x="6" y="14" width="308" height="42" rx="21" class="ring"/>
+          <line x1="146" y1="10" x2="146" y2="60" class="tick" style="stroke:var(--cyan);stroke-opacity:.6"/>
+          <line x1="174" y1="10" x2="174" y2="60" class="tick" style="stroke:var(--cyan);stroke-opacity:.6"/>
+          <line x1="104" y1="18" x2="104" y2="52" class="tick"/><line x1="216" y1="18" x2="216" y2="52" class="tick"/>
+          <line x1="48" y1="20" x2="48" y2="50" class="tick"/><line x1="272" y1="20" x2="272" y2="50" class="tick"/>
+          <text x="98" y="68" class="lbl">1°</text><text x="210" y="68" class="lbl">1°</text>
+          <text x="42" y="68" class="lbl">3°</text><text x="266" y="68" class="lbl">3°</text>
+          <ellipse id="tbub" cx="160" cy="35" rx="24" ry="15" class="bub"/>
+        </svg>
+      </div>
+
+      <div class="center">
+        <div class="readout big" id="big">0.0<span class="u">°</span></div>
+        <span class="badge" id="badge"></span>
+      </div>
+
+      <div class="metrics">
+        <div class="metric"><div class="k" id="k1"></div><div class="v" id="v1">—</div></div>
+        <div class="metric"><div class="k" id="k2"></div><div class="v" id="v2">—</div></div>
+        <div class="metric"><div class="k" id="k3"></div><div class="v" id="v3">—</div></div>
+      </div>
+
+      <div class="cal hidden" id="calBox">
+        <div class="step" id="calStep"></div>
+        <div id="calText"></div>
+        <div class="row"><button class="btn primary" id="calNext"></button><button class="btn" id="calCancel" data-i="cancel">Zrušiť</button></div>
+      </div>
+    </div>
+
+    <div class="row">
+      <button class="btn" id="holdBtn" data-i="hold">Podržať</button>
+      <button class="btn" id="calBtn" data-i="cal">Kalibrovať</button>
+      <button class="btn" id="calReset" data-i="calReset">Zmazať kalibráciu</button>
+    </div>
+
+    <p class="note approx"><b>≈</b> <span data-i="noteAcc">Telefón nie je stavebná vodováha a jeho hrany ani fotoaparát nemusia byť rovné. Pred dôležitým meraním kalibruj (2 kroky). Výsledok si over: otoč telefón o 180° — dobre nastavená plocha ukáže rovnaké číslo.</span></p>
+    <p class="note" data-i="noteHow">Plocha: telefón leží displejom hore. Hrana: telefón stojí spodnou hranou na meranom mieste alebo sa bočnou hranou opiera o zárubňu.</p>
+  </div>
+
+  <footer>
+    <a href="/">← plainkit.</a> &nbsp;·&nbsp; <a href="/politika" data-i="fPriv">Súkromie</a><br>
+    <span data-i="fTag">Senzory sa čítajú len v tomto prehliadači. Žiadne požiadavky mimo plainkit.app.</span>
+  </footer>
+</div>
+
+<script src="/spolocne/senzory.js"></script>
+<script>
+(function () {
+  'use strict';
+  var T = {
+    sk: {
+      title: 'Vodováha online · plainkit.', kicker: 'nástroje telefónu', h1: 'Vodováha',
+      lede: 'Polož telefón na plochu alebo ho opri hranou. Meria gyroskop a akcelerometer priamo v prehliadači.',
+      start: 'Spustiť vodováhu',
+      startNote: 'Prehliadač sa môže spýtať na prístup k pohybu. Údaje zostávajú v telefóne, nič sa neodosiela.',
+      denied: 'Prístup k pohybu je zamietnutý. Povoľ ho v nastaveniach prehliadača pre plainkit.app a obnov stránku.',
+      none: 'Toto zariadenie nehlási polohu (počítač senzor nemá). Otvor plainkit.app/vodovaha na telefóne.',
+      mFlat: 'Plocha', mEdge: 'Hrana', live: 'live', moving: 'drž v pokoji', held: 'podržané',
+      level: 'rovno',
+      kX: 'vľavo ↔ vpravo', kY: 'dole ↕ hore', kMM: 'mm na 1 m',
+      kSlope: 'sklon %', kHigh: 'vyšší koniec', right: 'vpravo', left: 'vľavo',
+      hold: 'Podržať', release: 'Pustiť', cal: 'Kalibrovať', calReset: 'Zmazať kalibráciu', cancel: 'Zrušiť',
+      calOn: 'kalibrované', calOff: 'bez kalibrácie',
+      s1: 'krok 1 / 2', s2: 'krok 2 / 2',
+      c1flat: 'Polož telefón na plochu (nemusí byť rovná). Pusti ho a ťukni Zmerať.',
+      c2flat: 'Otoč telefón o 180° na tom istom mieste (horný okraj tam, kde bol spodný) a ťukni Zmerať.',
+      c1edge: 'Postav telefón na hranu tak, ako budeš merať. Ťukni Zmerať.',
+      c2edge: 'Otoč ho opačným koncom (o 180°) na tú istú hranu a to isté miesto. Ťukni Zmerať.',
+      measure: 'Zmerať', wait: 'meriam… drž v pokoji', calDone: 'Hotovo — kalibrácia uložená v tomto prehliadači.',
+      noteAcc: 'Telefón nie je stavebná vodováha a jeho hrany ani fotoaparát nemusia byť rovné. Pred dôležitým meraním kalibruj (2 kroky). Výsledok si over: otoč telefón o 180° — dobre nastavená plocha ukáže rovnaké číslo.',
+      noteHow: 'Plocha: telefón leží displejom hore (polica, stôl, pračka). Hrana: telefón stojí spodnou hranou na meranom mieste (rampa, strecha, rám obrazu) alebo sa bočnou hranou opiera o zárubňu — číslo je odchýlka od vodorovnej, resp. zvislej. Pri veľkom sklone si zamkni otáčanie obrazovky, inak sa obraz otočí a zmení sa, ktorá hrana je „spodná“.',
+      fPriv: 'Súkromie', fTag: 'Senzory sa čítajú len v tomto prehliadači. Žiadne požiadavky mimo plainkit.app.'
+    },
+    en: {
+      title: 'Spirit level online · plainkit.', kicker: 'phone tools', h1: 'Spirit level',
+      lede: 'Lay the phone on a surface or rest it on an edge. The gyroscope and accelerometer are read right in the browser.',
+      start: 'Start the level',
+      startNote: 'Your browser may ask for motion access. The data stays on your phone, nothing is sent.',
+      denied: 'Motion access was denied. Allow it in your browser settings for plainkit.app and reload the page.',
+      none: 'This device reports no orientation (computers have no such sensor). Open plainkit.app/vodovaha on your phone.',
+      mFlat: 'Surface', mEdge: 'Edge', live: 'live', moving: 'hold still', held: 'held',
+      level: 'level',
+      kX: 'left ↔ right', kY: 'down ↕ up', kMM: 'mm per 1 m',
+      kSlope: 'slope %', kHigh: 'higher end', right: 'right', left: 'left',
+      hold: 'Hold', release: 'Release', cal: 'Calibrate', calReset: 'Clear calibration', cancel: 'Cancel',
+      calOn: 'calibrated', calOff: 'not calibrated',
+      s1: 'step 1 / 2', s2: 'step 2 / 2',
+      c1flat: 'Lay the phone on a surface (it doesn’t have to be level). Let go and tap Measure.',
+      c2flat: 'Turn the phone 180° in the same spot (top edge where the bottom was) and tap Measure.',
+      c1edge: 'Stand the phone on its edge the way you will measure. Tap Measure.',
+      c2edge: 'Flip it end for end (180°) on the same edge and the same spot. Tap Measure.',
+      measure: 'Measure', wait: 'measuring… hold still', calDone: 'Done — calibration saved in this browser.',
+      noteAcc: 'A phone is not a builder’s level, and its edges or camera bump may not be straight. Calibrate before an important measurement (2 steps). Check the result: turn the phone 180° — a truly level surface shows the same number.',
+      noteHow: 'Surface: the phone lies screen up (shelf, table, washing machine). Edge: stand the phone on its bottom edge where you measure (ramp, roof, picture frame) or rest its side edge against a door frame — the number is the deviation from level or plumb. For steep slopes lock screen rotation, otherwise the screen turns and a different edge becomes the "bottom" one.',
+      fPriv: 'Privacy', fTag: 'Sensors are read only in this browser. No requests outside plainkit.app.'
+    }
+  };
+  var L = PK.i18n(T, function () { labels(); });
+  var t = L.t, M = PK.math, $ = function (id) { return document.getElementById(id); };
+
+  var mode = 'flat', held = false, still = true, u = null;
+  var cal = PK.store.get('pk_level_cal', { flat: null, edge: {} });
+  var calRun = null;   // { step, r1, samples }
+
+  function labels() {
+    if (mode === 'flat') { $('k1').textContent = t('kX'); $('k2').textContent = t('kY'); $('k3').textContent = t('kMM'); }
+    else { $('k1').textContent = t('kSlope'); $('k2').textContent = t('kMM'); $('k3').textContent = t('kHigh'); }
+    $('holdBtn').textContent = held ? t('release') : t('hold');
+    $('calSt').textContent = hasCal() ? t('calOn') : t('calOff');
+    if (calRun) calUI();
+  }
+  function hasCal() { return mode === 'flat' ? !!cal.flat : Object.keys(cal.edge || {}).length > 0; }
+
+  /* ── merané hodnoty v aktuálnom režime ── */
+  function flatRaw(v) { return M.flatTilt(v); }                       // v rámci telefónu
+  // Hrana: uhol spodnej hrany obrazovky od vodorovnej (−90…90, + = vpravo vyššie).
+  // key = ktorá fyzická hrana telefónu je práve dole (kalibrácia je pre každú zvlášť).
+  function edgeRaw(v) {
+    var a = PK.screenAngle(), s = M.toScreen(v[0], v[1], a);
+    var th = M.edgeAngle(s[0], s[1]), flip = Math.abs(th) > 90;
+    var dev = flip ? th - (th > 0 ? 180 : -180) : th;
+    return { dev: dev, key: String((Math.round(a / 90) + (flip ? 2 : 0)) % 4) };
+  }
+  function compute(v) {
+    if (mode === 'flat') {
+      var r = flatRaw(v), b = cal.flat || [0, 0];
+      var dx = r[0] - b[0], dy = r[1] - b[1];
+      var s = M.toScreen(dx, dy, PK.screenAngle());
+      return { x: s[0], y: s[1], tot: Math.hypot(dx, dy) };
+    }
+    var e = edgeRaw(v);
+    var dev = e.dev - ((cal.edge && cal.edge[e.key]) || 0);
+    return { dev: dev, slope: Math.abs(dev) };
+  }
+
+  /* ── kreslenie ── */
+  function fmt(x, d) { return (Math.abs(x) < Math.pow(10, -d) / 2 ? 0 : x).toFixed(d); }
+  function draw() {
+    requestAnimationFrame(draw);
+    if (!u || held) return;
+    var c = compute(u), badge = $('badge'), big = $('big');
+    $('st').textContent = still ? t('live') : t('moving');
+    $('st').className = still ? 'live' : '';
+    if (mode === 'flat') {
+      var R = 140, rr = R * Math.sqrt(Math.min(c.tot, 10) / 10), ang = Math.atan2(c.y, c.x);
+      var b = $('bub');
+      b.setAttribute('cx', 150 + (c.tot > 0 ? rr * Math.cos(ang) : 0));
+      b.setAttribute('cy', 150 - (c.tot > 0 ? rr * Math.sin(ang) : 0));
+      var lvl = c.tot < 0.25;
+      b.classList.toggle('lvl', lvl);
+      big.firstChild.nodeValue = fmt(c.tot, 1);
+      big.className = 'readout big ' + (lvl ? 'ok' : (c.tot > 2 ? 'warn' : ''));
+      badge.textContent = t('level'); badge.classList.toggle('on', lvl);
+      $('v1').textContent = fmt(c.x, 1) + '°';
+      $('v2').textContent = fmt(c.y, 1) + '°';
+      $('v3').textContent = fmt(Math.tan(c.tot * Math.PI / 180) * 1000, 1);
+    } else {
+      // bublina ide k vyššiemu koncu; do 1° je 56 px na stupeň, potom 28 px (3° = značka 112 px)
+      var ad = Math.abs(c.dev), px = ad <= 1 ? 56 * ad : 56 + 28 * (ad - 1);
+      px = Math.min(130, px) * (c.dev < 0 ? -1 : 1);
+      $('tbub').setAttribute('cx', 160 + px);
+      var ok = Math.abs(c.dev) < 0.25;
+      $('tbub').classList.toggle('lvl', ok);
+      big.firstChild.nodeValue = fmt(c.slope, 1);
+      big.className = 'readout big ' + (ok ? 'ok' : '');
+      badge.textContent = t('level'); badge.classList.toggle('on', ok);
+      $('v1').textContent = c.slope < 89.5 ? fmt(Math.tan(c.slope * Math.PI / 180) * 100, 1) + ' %' : '∞';
+      $('v2').textContent = c.slope < 89.5 ? fmt(Math.tan(c.slope * Math.PI / 180) * 1000, 0) : '∞';
+      $('v3').textContent = c.slope < 0.05 ? '—' : (c.dev > 0 ? t('right') + ' ↗' : '↖ ' + t('left'));
+    }
+    if (calRun && calRun.samples) collect();
+  }
+
+  /* ── kalibrácia otočením o 180° ── */
+  function calUI() {
+    var m = mode === 'flat' ? 'flat' : 'edge';
+    $('calBox').classList.remove('hidden');
+    $('calStep').textContent = calRun.step === 1 ? t('s1') : t('s2');
+    $('calText').textContent = calRun.samples ? t('wait') : t('c' + calRun.step + m);
+    $('calNext').textContent = t('measure');
+    $('calNext').disabled = !!calRun.samples;
+  }
+  function rawNow() { return mode === 'flat' ? flatRaw(u) : edgeRaw(u); }
+  function collect() {
+    if (!still) { calRun.samples = []; return; }
+    calRun.samples.push(rawNow());
+    if (calRun.samples.length < 80) return;                           // ~0,5 s ustálenie + ~0,8 s meranie
+    var S = calRun.samples.slice(35), val;
+    if (mode === 'flat') val = [avg(S.map(function (s) { return s[0]; })), avg(S.map(function (s) { return s[1]; }))];
+    else val = { dev: avg(S.map(function (s) { return s.dev; })), key: S[0].key };
+    calRun.samples = null;
+    if (calRun.step === 1) { calRun.r1 = val; calRun.step = 2; calUI(); return; }
+    if (mode === 'flat') cal.flat = [M.bias(calRun.r1[0], val[0]), M.bias(calRun.r1[1], val[1])];
+    else { cal.edge = cal.edge || {}; cal.edge[calRun.r1.key] = M.bias(calRun.r1.dev, val.dev); }
+    PK.store.set('pk_level_cal', cal);
+    calRun = null;
+    $('calText').textContent = t('calDone'); $('calStep').textContent = '';
+    $('calNext').classList.add('hidden');
+    setTimeout(function () { $('calBox').classList.add('hidden'); $('calNext').classList.remove('hidden'); }, 2200);
+    labels();
+  }
+  function avg(a) { return a.reduce(function (s, x) { return s + x; }, 0) / a.length; }
+
+  $('calBtn').onclick = function () { if (!u) return; held = false; calRun = { step: 1 }; labels(); calUI(); };
+  $('calNext').onclick = function () { if (calRun) { calRun.samples = []; calUI(); } };
+  $('calCancel').onclick = function () { calRun = null; $('calBox').classList.add('hidden'); };
+  $('calReset').onclick = function () {
+    if (mode === 'flat') cal.flat = null; else cal.edge = {};
+    PK.store.set('pk_level_cal', cal); labels();
+  };
+  $('holdBtn').onclick = function () {
+    held = !held; labels();
+    if (held) { $('st').textContent = t('held'); $('st').className = ''; }
+  };
+  document.querySelectorAll('.seg button').forEach(function (b) {
+    b.onclick = function () {
+      mode = b.getAttribute('data-mode');
+      document.querySelectorAll('.seg button').forEach(function (x) { x.classList.toggle('on', x === b); });
+      $('flatView').classList.toggle('hidden', mode !== 'flat');
+      $('edgeView').classList.toggle('hidden', mode !== 'edge');
+      calRun = null; $('calBox').classList.add('hidden'); held = false;
+      labels();
+    };
+  });
+
+  /* ── štart ── */
+  function fail(key) { var m = $('startMsg'); m.textContent = t(key); m.classList.remove('hidden'); }
+  $('startBtn').onclick = function () {
+    $('startBtn').disabled = true;
+    PK.motion.request().then(function (r) {
+      if (r === 'denied') { $('startBtn').disabled = false; return fail('denied'); }
+      if (r === 'unsupported') { $('startBtn').disabled = false; return fail('none'); }
+      PK.motion.start(function (d) {
+        if (!u) { $('startCard').classList.add('hidden'); $('app').classList.remove('hidden'); PK.wake.on(); }
+        u = d.u; still = d.still;
+      }, function () { $('startBtn').disabled = false; fail('none'); });
+      requestAnimationFrame(draw);
+    });
+  };
+  labels();
+})();
+</script>
+</body>
+</html>
