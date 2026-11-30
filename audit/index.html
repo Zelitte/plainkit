@@ -297,7 +297,9 @@
     je a na čo slúži.</li>
     <li data-lang="sk">Nález vysvetlí jednou vetou a zoradí aplikácie podľa
     závažnosti. Ťuknutím na štítok (POZOR, VŠIMNI SI…) zistíš, prečo ho aplikácia dostala.</li>
-    <li data-lang="sk">Pamätá si výsledky a po aktualizácii aplikácie ukáže, čo sa zmenilo.</li>
+    <li data-lang="sk">Pamätá si výsledky a po aktualizácii aplikácie ukáže, čo sa zmenilo — pri každej aplikácii aj s históriou.</li>
+    <li data-lang="sk">Ku každému nálezu povie, čo s tým môžeš urobiť — napríklad odobrať prístup k polohe, ktorý aplikácia nepotrebuje.</li>
+    <li data-lang="sk">Zoznam aplikácií, trackerov a povolení vieš uložiť do súboru CSV.</li>
     <li data-lang="sk">Nález z jednej aplikácie môžeš zdieľať — bez údajov o telefóne a iných aplikáciách.</li>
     <li data-lang="sk">Kontrola telefónu: bezpečnostná aktualizácia, zámok obrazovky, ladenie USB, známe znaky rootu — a časť „Môže ma niekto sledovať?“ so zoznamom aplikácií, ktoré majú právomoci zneužiteľné na sledovanie (služba dostupnosti, prístup k notifikáciám, správca zariadenia, klávesnica, inštalovanie aplikácií).</li>
     <li data-lang="sk">Sedem jazykov: slovenčina, angličtina, nemčina, francúzština, španielčina, taliančina a zjednodušená čínština (čínsky preklad neskontroloval rodený hovoriaci).</li>
@@ -309,6 +311,9 @@
     crash reporting. For each one found, it says who owns it, which country it is from
     and what it does.</li>
     <li data-lang="en">Explains each finding in one sentence and sorts apps by severity. Tap the label (WARNING, NOTICE…) to see why an app got it.</li>
+    <li data-lang="en">Remembers results and, after an app updates, shows what changed — with a history for each app.</li>
+    <li data-lang="en">For each finding, tells you what you can do — for example, take away location access the app doesn't need.</li>
+    <li data-lang="en">Lets you save the list of apps, trackers and permissions to a CSV file.</li>
     <li data-lang="en">Lets you share the finding for a single app — with no data about your phone or other apps.</li>
     <li data-lang="en">Phone check: security patch, screen lock, USB debugging, known signs of root — and a section “Could someone be spying on me?” listing apps with powers that can be abused for spying (accessibility service, notification access, device admin, keyboard, installing apps).</li>
     <li data-lang="en">Seven languages: Slovak, English, German, French, Spanish, Italian and Simplified Chinese (the Chinese translation has not been reviewed by a native speaker).</li>
@@ -348,7 +353,7 @@
 <!-- ─────────────────────────  SK  ───────────────────────── -->
 <main data-lang="sk">
   <h2 class="major">Zásady ochrany súkromia</h2>
-  <p class="updated">Android aplikácia „plainkit. audit“ · posledná aktualizácia 11. 11. 2026</p>
+  <p class="updated">Android aplikácia „plainkit. audit“ · posledná aktualizácia 30. 11. 2026</p>
   <p class="lead"><strong>Aplikácia nezbiera, neukladá ani neodosiela žiadne osobné údaje.</strong>
   Celá analýza prebieha v tvojom telefóne. Výsledky nikdy neopustia zariadenie.</p>
   <h2>Čo aplikácia robí</h2>
@@ -364,7 +369,10 @@
   <code>QUERY_ALL_PACKAGES</code>, ktoré jej umožňuje získať zoznam nainštalovaných
   aplikácií. Bez neho by videla len samu seba.</p>
   <p>Tento zoznam sa používa výhradne na zobrazenie a analýzu priamo v aplikácii.
-  <strong>Nikam sa neodosiela, nikde sa nezálohuje a s nikým sa nezdieľa.</strong></p>
+  <strong>Nikam sa neodosiela, nikde sa nezálohuje a s nikým sa nezdieľa.</strong>
+  Jediná výnimka je, keď to urobíš ty: „Zdieľať nález“ odovzdá text o jednej aplikácii
+  appke, ktorú si vyberieš, a „Exportovať do CSV“ uloží zoznam do súboru na mieste,
+  ktoré zvolíš. Aplikácia sama nič neodosiela.</p>
   <h2>Kde sú uložené výsledky</h2>
   <p>Výsledky skenov a história zmien sa ukladajú do lokálnej databázy v súkromnom
   úložisku aplikácie v tvojom zariadení. Prístup k nim nemá žiadna iná aplikácia
@@ -429,7 +437,7 @@
 <!-- ─────────────────────────  EN  ───────────────────────── -->
 <main data-lang="en">
   <h2 class="major">Privacy Policy</h2>
-  <p class="updated">Android app “plainkit. audit” · last updated 26 September 2026</p>
+  <p class="updated">Android app “plainkit. audit” · last updated 30 November 2026</p>
   <p class="lead"><strong>The app does not collect, store or transmit any personal
   data.</strong> The entire analysis runs on your phone. Results never leave your
   device.</p>
@@ -446,7 +454,10 @@
   system permission, which allows it to obtain the list of installed applications.
   Without it, it would only be able to see itself.</p>
   <p>This list is used solely for display and analysis inside the app.
-  <strong>It is never uploaded, backed up or shared with anyone.</strong></p>
+  <strong>It is never uploaded, backed up or shared with anyone.</strong>
+  The only exception is when you do it yourself: “Share finding” hands the text about
+  one app to the app you pick, and “Export to CSV” saves the list to a file in the
+  place you choose. The app itself never sends anything.</p>
   <h2>Where results are stored</h2>
   <p>Scan results and the change history are stored in a local database inside the
   app's private storage on your device. No other application — and not us — has
