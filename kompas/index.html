@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#07090f">
+<title>Kompas online · plainkit.</title>
+<meta name="description" content="Kompas v telefóne priamo v prehliadači — smer v stupňoch, svetové strany a zámok kurzu. Bez reklám, bez registrácie, bez sledovania. Online compass.">
+<link rel="canonical" href="https://plainkit.app/kompas">
+<link rel="stylesheet" href="/spolocne/meradla.css">
+<style>
+.rose{display:block;width:min(84vw,320px);height:auto;margin:4px auto 0}
+.rose .disc{transform-origin:160px 160px}
+.rose .rim{fill:none;stroke:var(--line-2);stroke-width:1}
+.rose .t{stroke:var(--txt-faint);stroke-width:1}
+.rose .t.m{stroke:var(--txt-dim);stroke-width:2}
+.rose .card{fill:var(--txt);font:600 22px var(--mono);text-anchor:middle;dominant-baseline:middle}
+.rose .card.n{fill:var(--magenta)}
+.rose .deg{fill:var(--txt-faint);font:10px var(--mono);text-anchor:middle;dominant-baseline:middle}
+.rose .lubber{fill:var(--cyan);filter:drop-shadow(0 0 6px rgba(0,212,232,.8))}
+.rose .tgt{fill:var(--yellow)}
+.center{display:flex;align-items:baseline;justify-content:center;gap:12px;margin-top:6px}
+.dir{font-family:var(--mono);font-size:28px;color:var(--txt)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="brand" href="/">plainkit<b>.</b></a>
+    <div class="head-right">
+      <div class="banner">no ads · no signup · no tracking</div>
+      <div class="lang" role="group" aria-label="Jazyk / Language">
+        <button data-lang="sk" class="on">SK</button><button data-lang="en">EN</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="kicker" data-i="kicker">nástroje telefónu</div>
+  <h1><span data-i="h1">Kompas</span><span class="dot">.</span></h1>
+  <p class="lede" data-i="lede">Polož telefón naplocho alebo ho drž pred sebou. Ukáže, kam mieri horný okraj, prípadne zadný fotoaparát.</p>
+
+  <div class="instrument" id="startCard">
+    <div class="start">
+      <button class="btn primary" id="startBtn" data-i="start">Spustiť kompas</button>
+      <p data-i="startNote">Prehliadač sa môže spýtať na prístup k pohybu. Údaje zostávajú v telefóne, nič sa neodosiela.</p>
+      <div class="msg hidden" id="startMsg"></div>
+    </div>
+  </div>
+
+  <div id="app" class="hidden">
+    <div class="instrument">
+      <div class="status"><span id="st" class="live">live</span><span id="ref"></span></div>
+      <svg class="rose" viewBox="0 0 320 320" aria-hidden="true">
+        <polygon class="lubber" points="160,4 151,22 169,22"/>
+        <g class="disc" id="disc">
+          <circle cx="160" cy="160" r="134" class="rim"/>
+          <g id="ticks"></g>
+          <polygon id="tgt" class="tgt hidden" points="160,30 154,42 166,42"/>
+        </g>
+      </svg>
+      <div class="center">
+        <div class="readout big" id="big">—<span class="u">°</span></div>
+        <div class="dir" id="dir"></div>
+      </div>
+      <div class="metrics">
+        <div class="metric"><div class="k" data-i="kMode">meria</div><div class="v" id="vMode">—</div></div>
+        <div class="metric"><div class="k" data-i="kTarget">kurz</div><div class="v" id="vTgt">—</div></div>
+        <div class="metric"><div class="k" data-i="kOff">otoč sa</div><div class="v" id="vOff">—</div></div>
+      </div>
+      <div class="msg hidden" id="accMsg"></div>
+    </div>
+
+    <div class="row">
+      <button class="btn" id="lockBtn" data-i="lock">Zamknúť kurz</button>
+    </div>
+
+    <p class="note approx"><b>≈</b> <span data-i="noteAcc">Ukazuje magnetický sever — na Slovensku sa od zemepisného líši približne o 5° (na východ). Kov, magnety, obal s magnetom, auto či elektrické vedenie kompas vychýlia. Ak smer skáče alebo nesedí, pohybuj telefónom vo vzduchu v tvare osmičky.</span></p>
+    <p class="note" data-i="noteHow">Zámok kurzu si zapamätá aktuálny smer a ukazuje, o koľko sa od neho odkláňaš — napríklad keď ideš za bodom v teréne.</p>
+  </div>
+
+  <footer>
+    <a href="/">← plainkit.</a> &nbsp;·&nbsp; <a href="/politika" data-i="fPriv">Súkromie</a><br>
+    <span data-i="fTag">Senzory sa čítajú len v tomto prehliadači. Žiadne požiadavky mimo plainkit.app.</span>
+  </footer>
+</div>
+
+<script src="/spolocne/senzory.js"></script>
+<script>
+(function () {
+  'use strict';
+  var T = {
+    sk: {
+      title: 'Kompas online · plainkit.', kicker: 'nástroje telefónu', h1: 'Kompas',
+      lede: 'Polož telefón naplocho alebo ho drž pred sebou. Ukáže, kam mieri horný okraj, prípadne zadný fotoaparát.',
+      start: 'Spustiť kompas', startNote: 'Prehliadač sa môže spýtať na prístup k pohybu. Údaje zostávajú v telefóne, nič sa neodosiela.',
+      denied: 'Prístup k pohybu je zamietnutý. Povoľ ho v nastaveniach prehliadača pre plainkit.app a obnov stránku.',
+      none: 'Tento prehliadač alebo zariadenie nehlási smer (počítač magnetometer nemá). Otvor plainkit.app/kompas na telefóne.',
+      live: 'live', ref: 'magnetický sever',
+      cards: ['S', 'SV', 'V', 'JV', 'J', 'JZ', 'Z', 'SZ'], N: 'S', E: 'V', S: 'J', W: 'Z',
+      kMode: 'meria', kTarget: 'kurz', kOff: 'otoč sa', mTop: 'horný okraj', mBack: 'fotoaparát',
+      lock: 'Zamknúť kurz', unlock: 'Zrušiť kurz', left: 'vľavo', right: 'vpravo',
+      lowAcc: 'Nízka presnosť — pohybuj telefónom v tvare osmičky.',
+      noteAcc: 'Ukazuje magnetický sever — na Slovensku sa od zemepisného líši približne o 5° (na východ). Kov, magnety, obal s magnetom, auto či elektrické vedenie kompas vychýlia. Ak smer skáče alebo nesedí, pohybuj telefónom vo vzduchu v tvare osmičky.',
+      noteHow: 'Zámok kurzu si zapamätá aktuálny smer a ukazuje, o koľko sa od neho odkláňaš — napríklad keď ideš za bodom v teréne.',
+      fPriv: 'Súkromie', fTag: 'Senzory sa čítajú len v tomto prehliadači. Žiadne požiadavky mimo plainkit.app.'
+    },
+    en: {
+      title: 'Compass online · plainkit.', kicker: 'phone tools', h1: 'Compass',
+      lede: 'Lay the phone flat or hold it in front of you. It shows where the top edge — or the rear camera — points.',
+      start: 'Start the compass', startNote: 'Your browser may ask for motion access. The data stays on your phone, nothing is sent.',
+      denied: 'Motion access was denied. Allow it in your browser settings for plainkit.app and reload the page.',
+      none: 'This browser or device reports no heading (computers have no magnetometer). Open plainkit.app/kompas on your phone.',
+      live: 'live', ref: 'magnetic north',
+      cards: ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'], N: 'N', E: 'E', S: 'S', W: 'W',
+      kMode: 'measures', kTarget: 'bearing', kOff: 'turn', mTop: 'top edge', mBack: 'camera',
+      lock: 'Lock bearing', unlock: 'Clear bearing', left: 'left', right: 'right',
+      lowAcc: 'Low accuracy — move the phone in a figure-eight.',
+      noteAcc: 'Shows magnetic north — in Slovakia it differs from true north by about 5° (east). Metal, magnets, a magnetic case, a car or power lines will throw it off. If the heading jumps or looks wrong, move the phone through the air in a figure-eight.',
+      noteHow: 'Lock bearing remembers the current heading and shows how far you drift from it — handy when walking towards a landmark.',
+      fPriv: 'Privacy', fTag: 'Sensors are read only in this browser. No requests outside plainkit.app.'
+    }
+  };
+  var L = PK.i18n(T, function () { rose(); labels(); }), t = L.t, $ = function (id) { return document.getElementById(id); };
+  var cur = null, target = null;
+
+  function rose() {
+    var h = '', c = 160;
+    for (var d = 0; d < 360; d += 5) {
+      var a = d * Math.PI / 180, r1 = 134, r2 = d % 30 === 0 ? 116 : (d % 10 === 0 ? 124 : 128);
+      h += '<line class="t' + (d % 30 === 0 ? ' m' : '') + '" x1="' + (c + r1 * Math.sin(a)).toFixed(1) + '" y1="' + (c - r1 * Math.cos(a)).toFixed(1) +
+        '" x2="' + (c + r2 * Math.sin(a)).toFixed(1) + '" y2="' + (c - r2 * Math.cos(a)).toFixed(1) + '"/>';
+      if (d % 30 === 0 && d % 90 !== 0) h += '<text class="deg" x="' + (c + 104 * Math.sin(a)).toFixed(1) + '" y="' + (c - 104 * Math.cos(a)).toFixed(1) + '">' + d + '</text>';
+    }
+    [['N', 0], ['E', 90], ['S', 180], ['W', 270]].forEach(function (k) {
+      var a = k[1] * Math.PI / 180;
+      h += '<text class="card' + (k[0] === 'N' ? ' n' : '') + '" x="' + (c + 98 * Math.sin(a)).toFixed(1) + '" y="' + (c - 98 * Math.cos(a)).toFixed(1) + '">' + t(k[0]) + '</text>';
+    });
+    $('ticks').innerHTML = h;
+  }
+  function labels() {
+    $('ref').textContent = t('ref');
+    $('lockBtn').textContent = target == null ? t('lock') : t('unlock');
+  }
+  function cardinal(h) { return t('cards')[Math.round(h / 45) % 8]; }
+
+  function draw() {
+    requestAnimationFrame(draw);
+    if (!cur) return;
+    var h = cur.heading, shown = Math.round(h) % 360;
+    $('disc').style.transform = 'rotate(' + (-h).toFixed(1) + 'deg)';
+    $('big').firstChild.nodeValue = shown;
+    $('dir').textContent = cardinal(h);
+    $('vMode').textContent = cur.flat ? t('mTop') : t('mBack');
+    if (target != null) {
+      var off = ((h - target + 540) % 360) - 180;          // −180…180
+      $('vTgt').textContent = Math.round(target) % 360 + '°';
+      $('vOff').textContent = Math.abs(off) < 1 ? '0°' : Math.round(Math.abs(off)) + '° ' + (off > 0 ? t('left') : t('right'));
+      $('big').className = 'readout big' + (Math.abs(off) > 10 ? ' warn' : '');
+      $('tgt').setAttribute('transform', 'rotate(' + target.toFixed(1) + ' 160 160)');
+    } else { $('vTgt').textContent = '—'; $('vOff').textContent = '—'; $('big').className = 'readout big'; }
+    var bad = cur.accuracy != null && (cur.accuracy < 0 || cur.accuracy > 25);   // iPhone hlási presnosť v stupňoch
+    $('accMsg').textContent = t('lowAcc'); $('accMsg').classList.toggle('hidden', !bad);
+  }
+
+  $('lockBtn').onclick = function () {
+    if (!cur) return;
+    target = target == null ? cur.heading : null;
+    $('tgt').classList.toggle('hidden', target == null);
+    labels();
+  };
+
+  function fail(key) { var m = $('startMsg'); m.textContent = t(key); m.classList.remove('hidden'); $('startBtn').disabled = false; }
+  $('startBtn').onclick = function () {
+    $('startBtn').disabled = true;
+    PK.motion.request().then(function (r) {
+      if (r === 'denied') return fail('denied');
+      if (r === 'unsupported') return fail('none');
+      PK.compass.start(function (d) {
+        if (!cur) { $('startCard').classList.add('hidden'); $('app').classList.remove('hidden'); PK.wake.on(); }
+        cur = d;
+      }, function () { fail('none'); });
+      requestAnimationFrame(draw);
+    });
+  };
+  rose(); labels();
+})();
+</script>
+</body>
+</html>

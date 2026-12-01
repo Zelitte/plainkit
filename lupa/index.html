@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#07090f">
+<title>Lupa online · plainkit.</title>
+<meta name="description" content="Lupa v telefóne cez fotoaparát — priblíženie, zastavenie obrazu, vysoký kontrast a inverzia na drobné písmo. Obraz sa nikam neposiela. Bez reklám, bez registrácie. Magnifier.">
+<link rel="canonical" href="https://plainkit.app/lupa">
+<link rel="stylesheet" href="/spolocne/meradla.css">
+<style>
+.cam video,.cam canvas.still{transform-origin:50% 50%}
+.cam .cross{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;pointer-events:none;
+  background:linear-gradient(var(--cyan),var(--cyan)) center/1px 100% no-repeat,linear-gradient(var(--cyan),var(--cyan)) center/100% 1px no-repeat;opacity:.5}
+.cam.frozen{border-color:var(--magenta)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="brand" href="/">plainkit<b>.</b></a>
+    <div class="head-right">
+      <div class="banner">no ads · no signup · no tracking</div>
+      <div class="lang" role="group" aria-label="Jazyk / Language">
+        <button data-lang="sk" class="on">SK</button><button data-lang="en">EN</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="kicker" data-i="kicker">nástroje telefónu</div>
+  <h1><span data-i="h1">Lupa</span><span class="dot">.</span></h1>
+  <p class="lede" data-i="lede">Drobné písmo na liekoch, etiketách či v zmluve. Priblíž, zastav obraz a čítaj v pokoji.</p>
+
+  <div class="instrument" id="startCard">
+    <div class="start">
+      <button class="btn primary" id="startBtn" data-i="start">Spustiť lupu</button>
+      <p data-i="startNote">Prehliadač sa spýta na fotoaparát. Obraz zostáva v telefóne — nič sa neukladá ani neodosiela.</p>
+      <div class="msg hidden" id="startMsg"></div>
+    </div>
+  </div>
+
+  <div id="app" class="hidden">
+    <div class="cam" id="cam">
+      <video id="video" autoplay playsinline muted></video>
+      <canvas class="still hidden" id="still"></canvas>
+      <div class="cross"></div>
+      <div class="hud"><span id="hudL">live</span><span id="hudR">1.0×</span></div>
+    </div>
+
+    <div class="slider">
+      <span>−</span><input type="range" id="zoom" min="1" max="5" step="0.1" value="1" aria-label="zoom"><span>+</span>
+    </div>
+
+    <div class="row">
+      <button class="btn" id="freezeBtn" data-i="freeze">Zastaviť obraz</button>
+      <button class="btn hidden" id="torchBtn" data-i="torch">Baterka</button>
+    </div>
+    <div class="row">
+      <div class="seg" role="group" id="filters">
+        <button data-f="none" class="on" data-i="fNone">Normál</button>
+        <button data-f="hc" data-i="fHc">Kontrast</button>
+        <button data-f="inv" data-i="fInv">Inverzia</button>
+      </div>
+    </div>
+
+    <p class="note" data-i="noteHow">Kde to telefón dovolí, priblíženie používa priamo fotoaparát (ostrejšie). Inde sa obraz zväčšuje digitálne, takže pri veľkom priblížení je zrnitejší. Baterka sa ukáže len tam, kde ju prehliadač sprístupní — zvyčajne na Androide.</p>
+  </div>
+
+  <footer>
+    <a href="/">← plainkit.</a> &nbsp;·&nbsp; <a href="/politika" data-i="fPriv">Súkromie</a><br>
+    <span data-i="fTag">Obraz z fotoaparátu sa spracúva len v tomto prehliadači. Žiadne požiadavky mimo plainkit.app.</span>
+  </footer>
+</div>
+
+<script src="/spolocne/senzory.js"></script>
+<script>
+(function () {
+  'use strict';
+  var T = {
+    sk: {
+      title: 'Lupa online · plainkit.', kicker: 'nástroje telefónu', h1: 'Lupa',
+      lede: 'Drobné písmo na liekoch, etiketách či v zmluve. Priblíž, zastav obraz a čítaj v pokoji.',
+      start: 'Spustiť lupu', startNote: 'Prehliadač sa spýta na fotoaparát. Obraz zostáva v telefóne — nič sa neukladá ani neodosiela.',
+      denied: 'Prístup k fotoaparátu je zamietnutý. Povoľ ho v nastaveniach prehliadača pre plainkit.app a obnov stránku.',
+      none: 'Tento prehliadač nedovoľuje použiť fotoaparát.',
+      live: 'live', frozen: 'zastavené', optical: 'fotoaparát', digital: 'digitálne',
+      freeze: 'Zastaviť obraz', unfreeze: 'Pokračovať', torch: 'Baterka', torchOff: 'Zhasnúť',
+      fNone: 'Normál', fHc: 'Kontrast', fInv: 'Inverzia',
+      noteHow: 'Kde to telefón dovolí, priblíženie používa priamo fotoaparát (ostrejšie). Inde sa obraz zväčšuje digitálne, takže pri veľkom priblížení je zrnitejší. Baterka sa ukáže len tam, kde ju prehliadač sprístupní — zvyčajne na Androide.',
+      fPriv: 'Súkromie', fTag: 'Obraz z fotoaparátu sa spracúva len v tomto prehliadači. Žiadne požiadavky mimo plainkit.app.'
+    },
+    en: {
+      title: 'Magnifier online · plainkit.', kicker: 'phone tools', h1: 'Magnifier',
+      lede: 'Tiny print on medicine, labels or a contract. Zoom in, freeze the image and read at ease.',
+      start: 'Start the magnifier', startNote: 'Your browser will ask for the camera. The image stays on your phone — nothing is saved or sent.',
+      denied: 'Camera access was denied. Allow it in your browser settings for plainkit.app and reload the page.',
+      none: 'This browser does not allow camera use.',
+      live: 'live', frozen: 'frozen', optical: 'camera', digital: 'digital',
+      freeze: 'Freeze image', unfreeze: 'Resume', torch: 'Torch', torchOff: 'Torch off',
+      fNone: 'Normal', fHc: 'Contrast', fInv: 'Invert',
+      noteHow: 'Where the phone allows it, zoom uses the camera itself (sharper). Elsewhere the image is enlarged digitally, so it gets grainier at high zoom. The torch appears only where the browser exposes it — usually on Android.',
+      fPriv: 'Privacy', fTag: 'The camera image is processed only in this browser. No requests outside plainkit.app.'
+    }
+  };
+  var L = PK.i18n(T, function () { ui(); }), t = L.t, $ = function (id) { return document.getElementById(id); };
+  var cam = null, frozen = false, z = 1, filter = 'none';
+  var FILTERS = { none: 'none', hc: 'grayscale(1) contrast(2.2) brightness(1.1)', inv: 'grayscale(1) invert(1) contrast(1.8)' };
+
+  function ui() {
+    $('freezeBtn').textContent = frozen ? t('unfreeze') : t('freeze');
+    $('torchBtn').textContent = cam && cam.torchOn() ? t('torchOff') : t('torch');
+    $('hudL').textContent = frozen ? t('frozen') : t('live');
+    $('hudR').textContent = z.toFixed(1) + '× ' + (cam && cam.zoom ? t('optical') : t('digital'));
+  }
+  // Optické priblíženie, kým ho telefón dovolí; zvyšok dorovná digitálne (CSS).
+  function optFor(zz) { return cam && cam.zoom ? Math.min(Math.max(zz * cam.zoom.min, cam.zoom.min), cam.zoom.max) : 1; }
+  function apply() {
+    var v = $('video'), c = $('still');
+    if (frozen) {                                  // snímka už obsahuje optické priblíženie z momentu zastavenia
+      c.style.transform = 'scale(' + Math.max(1, z / (+c.dataset.base || 1)).toFixed(3) + ')';
+    } else {
+      var opt = optFor(z), base = cam && cam.zoom ? opt / cam.zoom.min : 1;
+      if (cam && cam.zoom) cam.setZoom(opt);
+      v.style.transform = 'scale(' + Math.max(1, z / base).toFixed(3) + ')';
+    }
+    v.style.filter = c.style.filter = FILTERS[filter];
+    ui();
+  }
+  $('zoom').oninput = function () { z = +this.value; apply(); };
+  $('freezeBtn').onclick = function () {
+    var v = $('video'), c = $('still');
+    frozen = !frozen;
+    if (frozen) {                                  // zastavená snímka v plnom rozlíšení
+      c.width = v.videoWidth; c.height = v.videoHeight;
+      c.getContext('2d').drawImage(v, 0, 0);
+      c.dataset.base = cam && cam.zoom ? optFor(z) / cam.zoom.min : 1;
+    }
+    c.classList.toggle('hidden', !frozen); v.classList.toggle('hidden', frozen);
+    $('cam').classList.toggle('frozen', frozen);
+    apply();
+  };
+  $('torchBtn').onclick = function () { if (cam) cam.setTorch(!cam.torchOn()).then(ui); };
+  document.querySelectorAll('#filters button').forEach(function (b) {
+    b.onclick = function () {
+      filter = b.getAttribute('data-f');
+      document.querySelectorAll('#filters button').forEach(function (x) { x.classList.toggle('on', x === b); });
+      apply();
+    };
+  });
+
+  function fail(key) { var m = $('startMsg'); m.textContent = t(key); m.classList.remove('hidden'); $('startBtn').disabled = false; }
+  $('startBtn').onclick = function () {
+    $('startBtn').disabled = true;
+    PK.cam.open($('video')).then(function (c) {
+      cam = c;
+      $('startCard').classList.add('hidden'); $('app').classList.remove('hidden');
+      $('torchBtn').classList.toggle('hidden', !cam.torch);
+      // posuvník do 5× (alebo viac, ak fotoaparát vie optický zoom ďalej)
+      var max = cam.zoom ? Math.max(5, Math.min(10, cam.zoom.max / cam.zoom.min)) : 5;
+      $('zoom').max = max;
+      PK.wake.on(); apply();
+    }, function (e) { fail(e && e.message === 'unsupported' ? 'none' : 'denied'); });
+  };
+  document.addEventListener('visibilitychange', function () {   // na pozadí kameru pustíme (aj baterku)
+    if (document.hidden && cam) { cam.stop(); cam = null; $('app').classList.add('hidden'); $('startCard').classList.remove('hidden'); $('startBtn').disabled = false; frozen = false; $('still').classList.add('hidden'); $('video').classList.remove('hidden'); $('cam').classList.remove('frozen'); }
+  });
+  ui();
+})();
+</script>
+</body>
+</html>

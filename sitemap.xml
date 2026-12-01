@@ -227,4 +227,25 @@
     <priority>0.9</priority>
   </url>
 
+  <!-- Kompas -->
+  <url>
+    <loc>https://plainkit.app/kompas</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
+
+  <!-- Lupa -->
+  <url>
+    <loc>https://plainkit.app/lupa</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
+
+  <!-- Skener -->
+  <url>
+    <loc>https://plainkit.app/skener</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
+
 </urlset>

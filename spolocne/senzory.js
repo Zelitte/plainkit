@@ -181,6 +181,101 @@
     };
   })();
 
+  /* ───────── kompas ─────────
+   * cb({heading, accuracy|null, flat}) — smer v stupňoch od magnetického severu (0…360).
+   * Ležiaci telefón: smer horného okraja obrazovky. Zdvihnutý telefón: smer, kam mieri zadný fotoaparát.
+   * Android: deviceorientationabsolute (alpha voči severu). iPhone: webkitCompassHeading. */
+  PK.math.compassFromEuler = function (alpha, beta, gamma, screenAngle) {
+    var a = alpha * D2R, b = beta * D2R, g = gamma * D2R;
+    var ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), cg = Math.cos(g), sg = Math.sin(g);
+    // R = Rz(a)·Rx(b)·Ry(g): stĺpce = osi telefónu v zemskom rámci (x = východ, y = sever, z = hore)
+    var R = [
+      [ca * cg - sa * sb * sg, -sa * cb, ca * sg + sa * sb * cg],
+      [sa * cg + ca * sb * sg,  ca * cb, sa * sg - ca * sb * cg],
+      [-cb * sg,                sb,      cb * cg]
+    ];
+    var s = (screenAngle || 0) * D2R, fx = Math.round(Math.sin(s)), fy = Math.round(Math.cos(s));
+    // dopredu pri ležaní = horný okraj obrazovky; pri zdvihnutí = zadná strana (−z)
+    var top = [R[0][0] * fx + R[0][1] * fy, R[1][0] * fx + R[1][1] * fy, R[2][0] * fx + R[2][1] * fy];
+    var back = [-R[0][2], -R[1][2], -R[2][2]];
+    var flat = Math.abs(R[2][2]) > 0.6;          // os z telefónu je skoro zvislá → leží
+    var v = flat ? top : back;
+    var h = Math.atan2(v[0], v[1]) * R2D;
+    return { heading: (h + 360) % 360, flat: flat };
+  };
+  PK.compass = {
+    start: function (cb, onNone) {
+      var got = false, absSeen = false, sx = 0, sy = 0, init = false;
+      function out(h, acc, flat) {
+        var r = h * D2R;                          // kruhové vyhladenie (359° a 1° sú blízko)
+        if (!init) { sx = Math.sin(r); sy = Math.cos(r); init = true; }
+        sx += 0.2 * (Math.sin(r) - sx); sy += 0.2 * (Math.cos(r) - sy);
+        got = true;
+        cb({ heading: (Math.atan2(sx, sy) * R2D + 360) % 360, accuracy: acc, flat: flat });
+      }
+      function onAbs(e) {
+        if (e.alpha == null) return;
+        absSeen = true;
+        var c = PK.math.compassFromEuler(e.alpha, e.beta, e.gamma, PK.screenAngle());
+        out(c.heading, null, c.flat);
+      }
+      function onRel(e) {
+        if (typeof e.webkitCompassHeading === 'number' && e.webkitCompassHeading >= 0) {   // iPhone
+          var h = (e.webkitCompassHeading + PK.screenAngle()) % 360;
+          var flat = e.beta != null && Math.abs(e.beta) < 50 && Math.abs(e.gamma) < 50;
+          out(h, typeof e.webkitCompassAccuracy === 'number' ? e.webkitCompassAccuracy : null, flat);
+        } else if (!absSeen && e.absolute === true && e.alpha != null) {                  // napr. Firefox
+          var c = PK.math.compassFromEuler(e.alpha, e.beta, e.gamma, PK.screenAngle());
+          out(c.heading, null, c.flat);
+        }
+      }
+      root.addEventListener('deviceorientationabsolute', onAbs);
+      root.addEventListener('deviceorientation', onRel);
+      var none = setTimeout(function () { if (!got && onNone) onNone(); }, 3000);
+      return function stop() {
+        clearTimeout(none);
+        root.removeEventListener('deviceorientationabsolute', onAbs);
+        root.removeEventListener('deviceorientation', onRel);
+      };
+    }
+  };
+
+  /* ───────── kamera (lupa, skener) ─────────
+   * Obraz ostáva v prehliadači, nič sa neukladá ani neodosiela.
+   * zoom/torch sú len tam, kde ich telefón cez prehliadač ponúka (typicky Android Chrome). */
+  PK.cam = {
+    open: function (video, opts) {
+      opts = opts || {};
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return Promise.reject(new Error('unsupported'));
+      return navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: { facingMode: { ideal: opts.facing || 'environment' }, width: { ideal: opts.width || 1920 }, height: { ideal: opts.height || 1080 } }
+      }).then(function (stream) {
+        var track = stream.getVideoTracks()[0];
+        video.setAttribute('playsinline', ''); video.muted = true;   // iPhone inak otvorí celú obrazovku
+        video.srcObject = stream;
+        var p = video.play(); if (p && p.catch) p.catch(function () {});
+        var caps = {};
+        try { caps = track.getCapabilities ? track.getCapabilities() : {}; } catch (e) {}
+        var torchOn = false;
+        var cam = {
+          stream: stream, track: track,
+          zoom: caps.zoom && caps.zoom.max > caps.zoom.min ? { min: caps.zoom.min, max: caps.zoom.max, step: caps.zoom.step || 0.1 } : null,
+          torch: !!caps.torch,
+          setZoom: function (z) { return track.applyConstraints({ advanced: [{ zoom: z }] }).catch(function () {}); },
+          setTorch: function (on) { torchOn = on; return track.applyConstraints({ advanced: [{ torch: on }] }).catch(function () {}); },
+          torchOn: function () { return torchOn; },
+          stop: function () { stream.getTracks().forEach(function (t) { t.stop(); }); video.srcObject = null; }
+        };
+        return new Promise(function (ok) {                        // počkaj na rozmery obrazu
+          if (video.videoWidth) return ok(cam);
+          video.addEventListener('loadedmetadata', function () { ok(cam); }, { once: true });
+          setTimeout(function () { ok(cam); }, 2500);
+        });
+      });
+    }
+  };
+
   PK.isTouch = function () { return !!(root.matchMedia && matchMedia('(pointer:coarse)').matches); };
 
   root.PK = PK;

@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#07090f">
+<title>QR skener a čítačka čiarových kódov online · plainkit.</title>
+<meta name="description" content="Skener QR kódov a čiarových kódov (EAN, UPC, Code 128…) v telefóne aj z obrázka. Odkaz sa sám neotvorí — najprv ukáže doménu a varovania. Bez reklám, bez registrácie. QR & barcode scanner.">
+<link rel="canonical" href="https://plainkit.app/skener">
+<link rel="stylesheet" href="/spolocne/meradla.css">
+<style>
+.cam .frame{position:absolute;left:10%;right:10%;top:28%;bottom:28%;border-radius:12px;pointer-events:none;
+  box-shadow:0 0 0 100vmax rgba(7,9,15,.45);
+  background:
+    linear-gradient(var(--cyan),var(--cyan)) top left/22px 3px no-repeat, linear-gradient(var(--cyan),var(--cyan)) top left/3px 22px no-repeat,
+    linear-gradient(var(--cyan),var(--cyan)) top right/22px 3px no-repeat, linear-gradient(var(--cyan),var(--cyan)) top right/3px 22px no-repeat,
+    linear-gradient(var(--cyan),var(--cyan)) bottom left/22px 3px no-repeat, linear-gradient(var(--cyan),var(--cyan)) bottom left/3px 22px no-repeat,
+    linear-gradient(var(--cyan),var(--cyan)) bottom right/22px 3px no-repeat, linear-gradient(var(--cyan),var(--cyan)) bottom right/3px 22px no-repeat}
+.cam .frame::after{content:"";position:absolute;left:6%;right:6%;height:2px;top:50%;background:var(--magenta);box-shadow:0 0 10px var(--magenta);animation:scan 2.2s ease-in-out infinite;opacity:.8}
+.cam.paused .frame::after{animation:none;opacity:0}
+@keyframes scan{0%,100%{transform:translateY(-38px)}50%{transform:translateY(38px)}}
+.res{margin-top:14px}
+.res .type{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--cyan);margin-bottom:6px}
+.res .host{font-family:var(--mono);font-size:clamp(20px,6vw,26px);word-break:break-all;color:var(--txt-dim);line-height:1.25}
+.res .host b{color:var(--txt);font-weight:700}
+.res .val{font-family:var(--mono);font-size:13px;color:var(--txt-dim);word-break:break-all;margin-top:6px;white-space:pre-wrap;max-height:40vh;overflow:auto}
+.res .val.main{font-size:clamp(18px,5.5vw,24px);color:var(--txt)}
+.warns{list-style:none;margin:10px 0 0}
+.warns li{font-family:var(--mono);font-size:12px;line-height:1.55;color:var(--yellow);padding-left:18px;position:relative;margin-bottom:4px}
+.warns li::before{content:"!";position:absolute;left:0;font-weight:700}
+.warns li.ok{color:var(--txt-faint)}
+.warns li.ok::before{content:"·"}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-family:var(--mono);font-size:14px;margin-top:6px}
+.kv .k{color:var(--txt-faint);font-size:11px;text-transform:uppercase;letter-spacing:.08em;padding-top:2px}
+.kv .v{color:var(--txt);word-break:break-all}
+.res .row{margin:14px 0 0}
+a.btn{text-decoration:none;display:inline-block}
+.hist{list-style:none;margin-top:8px}
+.hist li{font-family:var(--mono);font-size:12px;color:var(--txt-dim);padding:8px 0;border-top:1px solid var(--line);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hist li span{color:var(--txt-faint);margin-right:8px}
+input[type=file]{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="brand" href="/">plainkit<b>.</b></a>
+    <div class="head-right">
+      <div class="banner">no ads · no signup · no tracking</div>
+      <div class="lang" role="group" aria-label="Jazyk / Language">
+        <button data-lang="sk" class="on">SK</button><button data-lang="en">EN</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="kicker" data-i="kicker">nástroje telefónu</div>
+  <h1><span data-i="h1">Skener</span><span class="dot">.</span></h1>
+  <p class="lede" data-i="lede">QR kódy aj čiarové kódy z tovaru. Odkaz sa sám neotvorí — najprv uvidíš, kam naozaj vedie.</p>
+
+  <div class="instrument" id="startCard">
+    <div class="start">
+      <button class="btn primary" id="startBtn" data-i="start">Spustiť skener</button>
+      <p data-i="startNote">Prehliadač sa spýta na fotoaparát. Obraz zostáva v telefóne — nič sa neukladá ani neodosiela.</p>
+      <label class="btn" for="file" data-i="fromFile">Zo súboru alebo snímky obrazovky</label>
+    </div>
+  </div>
+  <input type="file" id="file" accept="image/*">
+  <div class="msg hidden" id="gMsg"></div>
+
+  <div id="app" class="hidden">
+    <div class="cam" id="cam">
+      <video id="video" autoplay playsinline muted></video>
+      <div class="frame"></div>
+      <div class="hud"><span id="hudL">live</span><span>QR · EAN · UPC · 128</span></div>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn hidden" id="torchBtn" data-i="torch">Baterka</button>
+      <button class="btn hidden" id="zoomBtn">1×</button>
+      <label class="btn" for="file" data-i="fromFile2">Zo súboru</label>
+    </div>
+  </div>
+
+  <div class="instrument res hidden" id="res">
+    <div class="type" id="rType"></div>
+    <div id="rBody"></div>
+    <div class="row" id="rBtns"></div>
+  </div>
+
+  <div id="histBox" class="hidden">
+    <div class="kicker" style="margin-top:18px" data-i="histT">naskenované teraz</div>
+    <ul class="hist" id="hist"></ul>
+    <p class="note" data-i="histNote">Zoznam je len v tejto karte prehliadača. Po zatvorení zmizne — nikam sa neukladá.</p>
+  </div>
+
+  <p class="note" data-i="noteHow">Čiarový kód drž vodorovne v rámčeku. Malý QR kód — priblíž telefón, kým nezaostrí. Funguje aj snímka obrazovky s QR kódom (tlačidlo „Zo súboru“).</p>
+
+  <footer>
+    <a href="/">← plainkit.</a> &nbsp;·&nbsp; <a href="/politika" data-i="fPriv">Súkromie</a><br>
+    <span data-i="fTag">Obraz sa spracúva len v tomto prehliadači. Dekódovanie: ZXing (Apache-2.0), uložené na plainkit.app. Žiadne požiadavky mimo plainkit.app.</span>
+  </footer>
+</div>
+
+<script src="/spolocne/senzory.js"></script>
+<script src="/spolocne/zxing.min.js"></script>
+<script>
+/* ==PARSE== — rozbor naskenovaného textu (testované v Node) */
+var PK_SHORT = ['bit.ly', 'tinyurl.com', 't.co', 'goo.gl', 'is.gd', 'ow.ly', 'buff.ly', 'cutt.ly', 'rebrand.ly', 's.id', 't.ly', 'tiny.cc', 'shorturl.at', 'qrco.de', 'rb.gy', 'v.gd', 'lnkd.in'];
+function pkParse(text, fmt) {
+  var s = String(text).trim();
+  if (/^(EAN_13|EAN_8|UPC_A|UPC_E)$/.test(fmt)) return { kind: 'product', code: s };
+  if (/^https?:\/\//i.test(s)) {
+    var u; try { u = new URL(s); } catch (e) { return { kind: 'text', text: s }; }
+    var host = u.hostname.toLowerCase(), w = [];
+    if (u.protocol === 'http:') w.push('http');
+    if (/(^|\.)xn--/.test(host)) w.push('puny');
+    if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.charAt(0) === '[') w.push('ip');
+    if (u.username || u.password) w.push('at');
+    if (PK_SHORT.indexOf(host.replace(/^www\./, '')) >= 0) w.push('short');
+    if (host.split('.').length > 4) w.push('deep');
+    return { kind: 'url', url: u.href, host: host, warn: w };
+  }
+  if (/^WIFI:/i.test(s)) {
+    var f = {}, re = /([A-Z]+):((?:\\.|[^;])*);/gi, m;
+    while ((m = re.exec(s.slice(5)))) f[m[1].toUpperCase()] = m[2].replace(/\\(.)/g, '$1');
+    return { kind: 'wifi', ssid: f.S || '', sec: f.T || '', pass: f.P || '', hidden: /^true$/i.test(f.H || '') };
+  }
+  if (/^tel:/i.test(s)) return { kind: 'tel', value: s.slice(4), href: s };
+  if (/^mailto:/i.test(s)) return { kind: 'mail', value: s.slice(7).split('?')[0], href: s };
+  if (/^(sms|smsto):/i.test(s)) return { kind: 'sms', value: s.replace(/^(sms|smsto):/i, '') };
+  if (/^geo:/i.test(s)) return { kind: 'geo', value: s.slice(4).split('?')[0] };
+  if (/^BEGIN:VCARD/i.test(s)) return { kind: 'vcard', text: s };
+  if (/^SPD\*/.test(s)) return { kind: 'pay', text: s };          // QR platba (SPAYD)
+  return { kind: 'text', text: s };
+}
+/* ==/PARSE== */
+
+(function () {
+  'use strict';
+  var T = {
+    sk: {
+      title: 'QR skener a čítačka čiarových kódov online · plainkit.', kicker: 'nástroje telefónu', h1: 'Skener',
+      lede: 'QR kódy aj čiarové kódy z tovaru. Odkaz sa sám neotvorí — najprv uvidíš, kam naozaj vedie.',
+      start: 'Spustiť skener', startNote: 'Prehliadač sa spýta na fotoaparát. Obraz zostáva v telefóne — nič sa neukladá ani neodosiela.',
+      fromFile: 'Zo súboru alebo snímky obrazovky', fromFile2: 'Zo súboru',
+      denied: 'Prístup k fotoaparátu je zamietnutý. Povoľ ho v nastaveniach prehliadača pre plainkit.app a obnov stránku — alebo použi „Zo súboru“.',
+      none: 'Tento prehliadač nedovoľuje použiť fotoaparát. Použi „Zo súboru“.',
+      noLib: 'Nepodarilo sa načítať dekodér. Obnov stránku.',
+      notFound: 'V obrázku sa nenašiel žiadny kód. Skús ostrejšiu alebo bližšiu fotku.',
+      live: 'live', paused: 'pauza', torch: 'Baterka', torchOff: 'Zhasnúť',
+      tUrl: 'odkaz', tWifi: 'Wi-Fi', tTel: 'telefón', tMail: 'e-mail', tSms: 'SMS', tGeo: 'poloha', tVcard: 'vizitka', tPay: 'QR platba', tText: 'text', tProduct: 'kód tovaru',
+      open: 'Otvoriť odkaz', call: 'Zavolať', write: 'Napísať', copy: 'Kopírovať', copied: 'Skopírované ✓', copyPass: 'Kopírovať heslo', again: 'Skenovať ďalej',
+      kSsid: 'sieť', kSec: 'zabezpečenie', kPass: 'heslo', kHidden: 'skrytá', yes: 'áno', open_: 'bez hesla',
+      w_http: 'Nešifrované spojenie (http) — nezadávaj tam heslo ani platobné údaje.',
+      w_puny: 'Doména obsahuje neobvyklé znaky (xn--). Môže sa tváriť ako známa stránka.',
+      w_ip: 'Namiesto názvu stránky je číselná IP adresa.',
+      w_at: 'Odkaz obsahuje „@“ — skutočná doména je až za ním (zobrazená vyššie).',
+      w_short: 'Skrátený odkaz — nevidíš, kam naozaj vedie.',
+      w_deep: 'Veľa častí v názve domény — pozri sa, ktorá je skutočne posledná.',
+      w_ok: 'Pred zadaním hesla alebo platby si over, že doména je naozaj tá, ktorú čakáš.',
+      payNote: 'Platobné údaje v QR kóde (SPAYD). Platbu zadaj radšej v aplikácii banky jej vlastnou čítačkou.',
+      histT: 'naskenované teraz', histNote: 'Zoznam je len v tejto karte prehliadača. Po zatvorení zmizne — nikam sa neukladá.',
+      noteHow: 'Čiarový kód drž vodorovne v rámčeku. Malý QR kód — priblíž telefón, kým nezaostrí. Funguje aj snímka obrazovky s QR kódom (tlačidlo „Zo súboru“).',
+      fPriv: 'Súkromie', fTag: 'Obraz sa spracúva len v tomto prehliadači. Dekódovanie: ZXing (Apache-2.0), uložené na plainkit.app. Žiadne požiadavky mimo plainkit.app.'
+    },
+    en: {
+      title: 'QR & barcode scanner online · plainkit.', kicker: 'phone tools', h1: 'Scanner',
+      lede: 'QR codes and product barcodes. Links never open by themselves — first you see where they really go.',
+      start: 'Start the scanner', startNote: 'Your browser will ask for the camera. The image stays on your phone — nothing is saved or sent.',
+      fromFile: 'From a file or screenshot', fromFile2: 'From file',
+      denied: 'Camera access was denied. Allow it in your browser settings for plainkit.app and reload — or use "From file".',
+      none: 'This browser does not allow camera use. Use "From file".',
+      noLib: 'The decoder failed to load. Reload the page.',
+      notFound: 'No code found in the image. Try a sharper or closer photo.',
+      live: 'live', paused: 'paused', torch: 'Torch', torchOff: 'Torch off',
+      tUrl: 'link', tWifi: 'Wi-Fi', tTel: 'phone', tMail: 'e-mail', tSms: 'SMS', tGeo: 'location', tVcard: 'contact card', tPay: 'QR payment', tText: 'text', tProduct: 'product code',
+      open: 'Open link', call: 'Call', write: 'Write', copy: 'Copy', copied: 'Copied ✓', copyPass: 'Copy password', again: 'Scan again',
+      kSsid: 'network', kSec: 'security', kPass: 'password', kHidden: 'hidden', yes: 'yes', open_: 'no password',
+      w_http: 'Unencrypted connection (http) — don’t enter a password or payment details there.',
+      w_puny: 'The domain contains unusual characters (xn--). It may be imitating a well-known site.',
+      w_ip: 'A numeric IP address instead of a site name.',
+      w_at: 'The link contains "@" — the real domain is the part after it (shown above).',
+      w_short: 'Shortened link — you can’t see where it really goes.',
+      w_deep: 'Many parts in the domain name — check which one really comes last.',
+      w_ok: 'Before entering a password or paying, check that the domain is really the one you expect.',
+      payNote: 'Payment details in a QR code (SPAYD). Better enter the payment in your banking app with its own scanner.',
+      histT: 'scanned now', histNote: 'This list lives only in this browser tab. It disappears when you close it — it is never saved.',
+      noteHow: 'Hold barcodes horizontally inside the frame. For a small QR code, move closer until it’s sharp. Screenshots with a QR code work too ("From file").',
+      fPriv: 'Privacy', fTag: 'The image is processed only in this browser. Decoding: ZXing (Apache-2.0), hosted on plainkit.app. No requests outside plainkit.app.'
+    }
+  };
+  var L = PK.i18n(T, function () { if (last) show(last.text, last.fmt, true); ui(); }), t = L.t, $ = function (id) { return document.getElementById(id); };
+  var Z = window.ZXing, cam = null, scanning = false, last = null, hist = [], prev = null, tick = 0, zi = 0;
+  var canvas = document.createElement('canvas'), ctx = canvas.getContext('2d', { willReadFrequently: true });
+  var reader = null, hard = null;
+
+  // Živý obraz: rýchly režim (~20–30 ms na snímku). Obrázok zo súboru: dôkladný režim (TRY_HARDER).
+  function makeReader(tryHarder) {
+    if (!Z) return null;
+    var F = Z.BarcodeFormat, hints = new Map();
+    hints.set(Z.DecodeHintType.POSSIBLE_FORMATS, [F.QR_CODE, F.DATA_MATRIX, F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E, F.CODE_128, F.CODE_39, F.ITF]);
+    if (tryHarder) hints.set(Z.DecodeHintType.TRY_HARDER, true);
+    var r = new Z.MultiFormatReader(); r.setHints(hints); return r;
+  }
+  function decodeCanvas(c, invert, rd) {
+    rd = rd || reader;
+    var lum = new Z.HTMLCanvasElementLuminanceSource(c), w = console.warn;
+    if (invert) lum = lum.invert();
+    console.warn = function () {};                 // ZXing pri každom neúspechu píše do konzoly
+    try { var res = rd.decodeWithState(new Z.BinaryBitmap(new Z.HybridBinarizer(lum))); return { text: res.getText(), fmt: Z.BarcodeFormat[res.getBarcodeFormat()] }; }
+    catch (e) { return null; } finally { rd.reset(); console.warn = w; }
+  }
+
+  function ui() {
+    $('hudL').textContent = scanning ? t('live') : t('paused');
+    $('cam').classList.toggle('paused', !scanning);
+    if (cam) $('torchBtn').textContent = cam.torchOn() ? t('torchOff') : t('torch');
+  }
+
+  /* ── slučka: stredný výrez obrazu, ~7× za sekundu ── */
+  function loop() {
+    requestAnimationFrame(loop);
+    if (!cam || !scanning || ++tick % 8) return;
+    var v = $('video'), vw = v.videoWidth, vh = v.videoHeight;
+    if (!vw) return;
+    var cw = Math.round(vw * 0.86), ch = Math.round(Math.min(vh * 0.6, cw));
+    var sc = Math.min(1, 720 / cw);
+    canvas.width = Math.round(cw * sc); canvas.height = Math.round(ch * sc);
+    ctx.drawImage(v, (vw - cw) / 2, (vh - ch) / 2, cw, ch, 0, 0, canvas.width, canvas.height);
+    var r = decodeCanvas(canvas, tick % 32 === 0);       // každý 4. pokus inverzne (svetlý kód na tmavom)
+    if (!r) return;
+    // čiarové kódy potvrdíme dvoma rovnakými čítaniami do 2 s (menej omylov); QR a DataMatrix majú vlastnú kontrolu
+    var now = performance.now();
+    if (!/QR_CODE|DATA_MATRIX/.test(r.fmt) && (!prev || prev.text !== r.text || now - prev.t > 2000)) { prev = { text: r.text, t: now }; return; }
+    prev = null; found(r);
+  }
+  function found(r) {
+    scanning = false; ui();
+    if (navigator.vibrate) navigator.vibrate(60);
+    hist.unshift(r); if (hist.length > 10) hist.pop();
+    renderHist(); show(r.text, r.fmt);
+  }
+
+  /* ── výsledok ── */
+  function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  function btn(label, fn, primary) { var b = el('button', 'btn' + (primary ? ' primary' : ''), label); b.onclick = fn; return b; }
+  function link(label, href, primary) { var a = el('a', 'btn' + (primary ? ' primary' : ''), label); a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer'; return a; }
+  function copyBtn(label, value) {
+    return btn(label, function () {
+      var b = this, done = function () { b.textContent = t('copied'); setTimeout(function () { b.textContent = label; }, 1500); };
+      if (navigator.clipboard) navigator.clipboard.writeText(value).then(done, function () {}); else done();
+    });
+  }
+  function hostNode(host) {   // posledné dve časti domény zvýraznené
+    var d = el('div', 'host'), p = host.split('.'), k = p.length > 2 ? p.length - 2 : 0;
+    if (k) d.appendChild(document.createTextNode(p.slice(0, k).join('.') + '.'));
+    d.appendChild(el('b', null, p.slice(k).join('.')));
+    return d;
+  }
+  function kv(pairs) { var g = el('div', 'kv'); pairs.forEach(function (p) { g.appendChild(el('div', 'k', p[0])); g.appendChild(el('div', 'v', p[1])); }); return g; }
+
+  function show(text, fmt, keep) {
+    last = { text: text, fmt: fmt };
+    var p = pkParse(text, fmt), body = $('rBody'), btns = $('rBtns');
+    body.innerHTML = ''; btns.innerHTML = '';
+    var typeKey = { url: 'tUrl', wifi: 'tWifi', tel: 'tTel', mail: 'tMail', sms: 'tSms', geo: 'tGeo', vcard: 'tVcard', pay: 'tPay', text: 'tText', product: 'tProduct' }[p.kind];
+    $('rType').textContent = t(typeKey) + ' · ' + String(fmt).replace(/_/g, ' ').toLowerCase();
+    if (p.kind === 'url') {
+      body.appendChild(hostNode(p.host));
+      body.appendChild(el('div', 'val', p.url));
+      var ul = el('ul', 'warns');
+      p.warn.forEach(function (w) { ul.appendChild(el('li', null, t('w_' + w))); });
+      ul.appendChild(el('li', 'ok', t('w_ok')));
+      body.appendChild(ul);
+      btns.appendChild(link(t('open'), p.url, !p.warn.length));
+      btns.appendChild(copyBtn(t('copy'), p.url));
+    } else if (p.kind === 'wifi') {
+      body.appendChild(kv([[t('kSsid'), p.ssid], [t('kSec'), p.sec && p.sec !== 'nopass' ? p.sec : t('open_')]].concat(p.pass ? [[t('kPass'), p.pass]] : []).concat(p.hidden ? [[t('kHidden'), t('yes')]] : [])));
+      if (p.pass) btns.appendChild(copyBtn(t('copyPass'), p.pass));
+    } else if (p.kind === 'tel' || p.kind === 'mail') {
+      body.appendChild(el('div', 'val main', p.value));
+      btns.appendChild(link(p.kind === 'tel' ? t('call') : t('write'), p.href, true));
+      btns.appendChild(copyBtn(t('copy'), p.value));
+    } else if (p.kind === 'product') {
+      body.appendChild(el('div', 'val main', p.code));
+      btns.appendChild(copyBtn(t('copy'), p.code));
+    } else {
+      body.appendChild(el('div', 'val' + ((p.value || p.text).length < 60 ? ' main' : ''), p.value || p.text));
+      if (p.kind === 'pay') body.appendChild(el('p', 'note approx', t('payNote')));
+      btns.appendChild(copyBtn(t('copy'), p.value || p.text));
+    }
+    if (cam) btns.appendChild(btn(t('again'), function () { $('res').classList.add('hidden'); last = null; scanning = true; prev = null; ui(); }));
+    $('res').classList.remove('hidden');
+    if (!keep) $('res').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+  function renderHist() {
+    var ul = $('hist'); ul.innerHTML = '';
+    hist.forEach(function (h) {
+      var li = el('li'); li.appendChild(el('span', null, String(h.fmt).replace(/_/g, ' ').toLowerCase())); li.appendChild(document.createTextNode(h.text));
+      li.onclick = function () { scanning = false; ui(); show(h.text, h.fmt); };
+      ul.appendChild(li);
+    });
+    $('histBox').classList.toggle('hidden', !hist.length);
+  }
+
+  /* ── zo súboru ── */
+  $('file').onchange = function () {
+    var f = this.files && this.files[0]; this.value = '';
+    if (!f) return;
+    if (!hard) hard = makeReader(true);
+    if (!hard) return msg('noLib');
+    var img = new Image(), url = URL.createObjectURL(f);
+    img.onload = function () {
+      URL.revokeObjectURL(url);
+      var sc = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * sc); c.height = Math.round(img.naturalHeight * sc);
+      c.getContext('2d', { willReadFrequently: true }).drawImage(img, 0, 0, c.width, c.height);
+      var r = decodeCanvas(c, false, hard) || decodeCanvas(c, true, hard);
+      if (r) { $('gMsg').classList.add('hidden'); scanning = false; if (cam) ui(); found(r); } else msg('notFound');
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); msg('notFound'); };
+    img.src = url;
+  };
+  function msg(key) { var m = $('gMsg'); m.textContent = t(key); m.classList.remove('hidden'); clearTimeout(msg.tm); msg.tm = setTimeout(function () { m.classList.add('hidden'); }, 6000); }
+
+  /* ── kamera ── */
+  $('torchBtn').onclick = function () { if (cam) cam.setTorch(!cam.torchOn()).then(ui); };
+  $('zoomBtn').onclick = function () {
+    if (!cam || !cam.zoom) return;
+    var steps = [1, 2, 3].filter(function (s) { return s * cam.zoom.min <= cam.zoom.max; });
+    zi = (zi + 1) % steps.length; cam.setZoom(steps[zi] * cam.zoom.min); this.textContent = steps[zi] + '×';
+  };
+  $('startBtn').onclick = function () {
+    if (!reader) reader = makeReader(false);
+    if (!reader) return msg('noLib');
+    $('startBtn').disabled = true;
+    PK.cam.open($('video'), { width: 1920, height: 1080 }).then(function (c) {
+      cam = c; scanning = true;
+      $('startCard').classList.add('hidden'); $('app').classList.remove('hidden'); $('gMsg').classList.add('hidden');
+      $('torchBtn').classList.toggle('hidden', !cam.torch);
+      $('zoomBtn').classList.toggle('hidden', !(cam.zoom && cam.zoom.max >= 2 * cam.zoom.min));
+      ui(); requestAnimationFrame(loop);
+    }, function (e) { $('startBtn').disabled = false; msg(e && e.message === 'unsupported' ? 'none' : 'denied'); });
+  };
+  document.addEventListener('visibilitychange', function () {   // na pozadí kameru vypneme (aj baterku)
+    if (document.hidden && cam) {
+      cam.stop(); cam = null; scanning = false;
+      $('app').classList.add('hidden'); $('startCard').classList.remove('hidden'); $('startBtn').disabled = false;
+    }
+  });
+})();
+</script>
+</body>
+</html>
