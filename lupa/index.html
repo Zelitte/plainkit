@@ -162,7 +162,7 @@
     }, function (e) { fail(e && e.message === 'unsupported' ? 'none' : 'denied'); });
   };
   document.addEventListener('visibilitychange', function () {   // na pozadí kameru pustíme (aj baterku)
-    if (document.hidden && cam) { cam.stop(); cam = null; $('app').classList.add('hidden'); $('startCard').classList.remove('hidden'); $('startBtn').disabled = false; frozen = false; $('still').classList.add('hidden'); $('video').classList.remove('hidden'); $('cam').classList.remove('frozen'); }
+    if (document.hidden && cam) { cam.stop(); cam = null; $('still').width = $('still').height = 0; $('app').classList.add('hidden'); $('startCard').classList.remove('hidden'); $('startBtn').disabled = false; frozen = false; $('still').classList.add('hidden'); $('video').classList.remove('hidden'); $('cam').classList.remove('frozen'); }
   });
   ui();
 })();
