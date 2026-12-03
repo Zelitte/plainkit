@@ -191,13 +191,16 @@ function pkParse(text, fmt) {
   var L = PK.i18n(T, function () { if (last) show(last.text, last.fmt, true); ui(); }), t = L.t, $ = function (id) { return document.getElementById(id); };
   var Z = window.ZXing, cam = null, scanning = false, last = null, hist = [], prev = null, tick = 0, zi = 0;
   var canvas = document.createElement('canvas'), ctx = canvas.getContext('2d', { willReadFrequently: true });
-  var reader = null, hard = null;
+  var rot = document.createElement('canvas'), rctx = rot.getContext('2d', { willReadFrequently: true });
+  var reader = null, hard = null, oneD = null, looping = false;
+  // Rozmer plátna meniť len pri skutočnej zmene — každé priradenie width/height alokuje novú pamäť.
+  function fitCanvas(cv, w, h) { if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } }
 
   // Živý obraz: rýchly režim (~20–30 ms na snímku). Obrázok zo súboru: dôkladný režim (TRY_HARDER).
-  function makeReader(tryHarder) {
+  function makeReader(tryHarder, only1D) {
     if (!Z) return null;
-    var F = Z.BarcodeFormat, hints = new Map();
-    hints.set(Z.DecodeHintType.POSSIBLE_FORMATS, [F.QR_CODE, F.DATA_MATRIX, F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E, F.CODE_128, F.CODE_39, F.ITF]);
+    var F = Z.BarcodeFormat, hints = new Map(), oned = [F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E, F.CODE_128, F.CODE_39, F.ITF];
+    hints.set(Z.DecodeHintType.POSSIBLE_FORMATS, only1D ? oned : [F.QR_CODE, F.DATA_MATRIX].concat(oned));
     if (tryHarder) hints.set(Z.DecodeHintType.TRY_HARDER, true);
     var r = new Z.MultiFormatReader(); r.setHints(hints); return r;
   }
@@ -217,16 +220,23 @@ function pkParse(text, fmt) {
   }
 
   /* ── slučka: stredný výrez obrazu, ~7× za sekundu ── */
+  function startLoop() { if (!looping) { looping = true; requestAnimationFrame(loop); } }
   function loop() {
+    if (!cam) { looping = false; return; }          // kamera zavretá → slučka skončí (nové otvorenie spustí jednu novú)
     requestAnimationFrame(loop);
-    if (!cam || !scanning || ++tick % 8) return;
+    if (!scanning || ++tick % 8) return;
     var v = $('video'), vw = v.videoWidth, vh = v.videoHeight;
     if (!vw) return;
     var cw = Math.round(vw * 0.86), ch = Math.round(Math.min(vh * 0.6, cw));
-    var sc = Math.min(1, 720 / cw);
-    canvas.width = Math.round(cw * sc); canvas.height = Math.round(ch * sc);
-    ctx.drawImage(v, (vw - cw) / 2, (vh - ch) / 2, cw, ch, 0, 0, canvas.width, canvas.height);
+    var sc = Math.min(1, 720 / cw), w = Math.round(cw * sc), h = Math.round(ch * sc);
+    fitCanvas(canvas, w, h);
+    ctx.drawImage(v, (vw - cw) / 2, (vh - ch) / 2, cw, ch, 0, 0, w, h);
     var r = decodeCanvas(canvas, tick % 32 === 0);       // každý 4. pokus inverzne (svetlý kód na tmavom)
+    if (!r) {                                            // v každom cykle aj otočený o 90° — zvislé čiarové kódy
+      fitCanvas(rot, h, w);
+      rctx.setTransform(0, 1, -1, 0, h, 0); rctx.drawImage(canvas, 0, 0); rctx.setTransform(1, 0, 0, 1, 0, 0);
+      r = decodeCanvas(rot, false, oneD);
+    }
     if (!r) return;
     // čiarové kódy potvrdíme dvoma rovnakými čítaniami do 2 s (menej omylov); QR a DataMatrix majú vlastnú kontrolu
     var now = performance.now();
@@ -315,6 +325,7 @@ function pkParse(text, fmt) {
       c.width = Math.round(img.naturalWidth * sc); c.height = Math.round(img.naturalHeight * sc);
       c.getContext('2d', { willReadFrequently: true }).drawImage(img, 0, 0, c.width, c.height);
       var r = decodeCanvas(c, false, hard) || decodeCanvas(c, true, hard);
+      c.width = c.height = 0;                        // veľký obrázok uvoľniť hneď
       if (r) { $('gMsg').classList.add('hidden'); scanning = false; if (cam) ui(); found(r); } else msg('notFound');
     };
     img.onerror = function () { URL.revokeObjectURL(url); msg('notFound'); };
@@ -330,23 +341,26 @@ function pkParse(text, fmt) {
     zi = (zi + 1) % steps.length; cam.setZoom(steps[zi] * cam.zoom.min); this.textContent = steps[zi] + '×';
   };
   $('startBtn').onclick = function () {
-    if (!reader) reader = makeReader(false);
+    if (!reader) { reader = makeReader(false); oneD = makeReader(false, true); }
     if (!reader) return msg('noLib');
+    if (cam) return;                               // dvojité ťuknutie neotvorí druhú kameru
     $('startBtn').disabled = true;
-    PK.cam.open($('video'), { width: 1920, height: 1080 }).then(function (c) {
+    PK.cam.open($('video'), { width: 1280, height: 720 }).then(function (c) {
       cam = c; scanning = true;
       $('startCard').classList.add('hidden'); $('app').classList.remove('hidden'); $('gMsg').classList.add('hidden');
       $('torchBtn').classList.toggle('hidden', !cam.torch);
       $('zoomBtn').classList.toggle('hidden', !(cam.zoom && cam.zoom.max >= 2 * cam.zoom.min));
-      ui(); requestAnimationFrame(loop);
+      ui(); startLoop();
     }, function (e) { $('startBtn').disabled = false; msg(e && e.message === 'unsupported' ? 'none' : 'denied'); });
   };
-  document.addEventListener('visibilitychange', function () {   // na pozadí kameru vypneme (aj baterku)
-    if (document.hidden && cam) {
-      cam.stop(); cam = null; scanning = false;
-      $('app').classList.add('hidden'); $('startCard').classList.remove('hidden'); $('startBtn').disabled = false;
-    }
-  });
+  function closeCam() {                             // stopy, baterka, video, plátna — nič nezostane viseť
+    if (cam) { cam.stop(); cam = null; }
+    scanning = false; prev = null;
+    fitCanvas(canvas, 0, 0); fitCanvas(rot, 0, 0);
+    $('app').classList.add('hidden'); $('startCard').classList.remove('hidden'); $('startBtn').disabled = false;
+  }
+  document.addEventListener('visibilitychange', function () { if (document.hidden && cam) closeCam(); });   // na pozadí kameru vypneme
+  window.addEventListener('pagehide', closeCam);
 })();
 </script>
 </body>
