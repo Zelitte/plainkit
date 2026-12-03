@@ -265,7 +265,13 @@
           setZoom: function (z) { return track.applyConstraints({ advanced: [{ zoom: z }] }).catch(function () {}); },
           setTorch: function (on) { torchOn = on; return track.applyConstraints({ advanced: [{ torch: on }] }).catch(function () {}); },
           torchOn: function () { return torchOn; },
-          stop: function () { stream.getTracks().forEach(function (t) { t.stop(); }); video.srcObject = null; }
+          // Zastaví stopy, vypne baterku a odpojí stream od videa (inak by prvok držal odkaz na mŕtvy stream).
+          stop: function () {
+            if (torchOn) { torchOn = false; try { track.applyConstraints({ advanced: [{ torch: false }] }).catch(function () {}); } catch (e) {} }
+            stream.getTracks().forEach(function (t) { t.stop(); });
+            try { video.pause(); } catch (e) {}
+            video.srcObject = null;
+          }
         };
         return new Promise(function (ok) {                        // počkaj na rozmery obrazu
           if (video.videoWidth) return ok(cam);
