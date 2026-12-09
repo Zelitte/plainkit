@@ -273,13 +273,25 @@
       <span data-lang="en"><strong>Verifying the file.</strong> If you want to be sure
       you have exactly the file we published, compare its SHA-256 fingerprint:</span>
     </p>
-      <code class="hash">c5b12326bd85945e83906e6dc6d6b261f5bc61c63eb09666646d3fba7f752c20</code>
+      <code class="hash">11db0d5e2f48213b4ff6fdcf77941ca90c07a85e55938d46d6ec0e7ec303fe96</code>
     <p style="margin-top:.6rem">
       <span data-lang="sk">Vo Windows: <code>Get-FileHash .\app-release.apk -Algorithm SHA256</code>.
       Ak sa odtlačok nezhoduje, súbor nie je náš — neinštalujte ho.</span>
       <span data-lang="en">On Windows: <code>Get-FileHash .\app-release.apk -Algorithm SHA256</code>.
       If the fingerprint does not match, the file is not ours — do not install it.</span>
     </p>
+    <p style="margin-top:.9rem">
+      <span data-lang="sk"><strong>Overenie nainštalovanej aplikácie.</strong> Od verzie 2.6
+      ukazuje aplikácia v Nastaveniach odtlačok svojho podpisového certifikátu. Mal by sa
+      zhodovať s jedným z týchto dvoch — podľa toho, odkiaľ si ju nainštaloval:</span>
+      <span data-lang="en"><strong>Verifying the installed app.</strong> Since version 2.6
+      the app shows the fingerprint of its signing certificate in Settings. It should match
+      one of these two, depending on where you installed it from:</span>
+    </p>
+    <p style="margin:.3rem 0 0"><span data-lang="sk">GitHub (APK vyššie):</span><span data-lang="en">GitHub (the APK above):</span></p>
+      <code class="hash">c5b12326bd85945e83906e6dc6d6b261f5bc61c63eb09666646d3fba7f752c20</code>
+    <p style="margin:.3rem 0 0">Google Play:</p>
+      <code class="hash">f3125578d383964dd5a75840a7e681f032c01c4aa21c8de71904e10e1906c056</code>
   </div>
   <h2>
     <span data-lang="sk">Čo aplikácia vie</span>
@@ -300,6 +312,7 @@
     <li data-lang="sk">Pamätá si výsledky a po aktualizácii aplikácie ukáže, čo sa zmenilo — pri každej aplikácii aj s históriou.</li>
     <li data-lang="sk">Ku každému nálezu povie, čo s tým môžeš urobiť — napríklad odobrať prístup k polohe, ktorý aplikácia nepotrebuje.</li>
     <li data-lang="sk">Zoznam aplikácií, trackerov a povolení vieš uložiť do súboru CSV.</li>
+    <li data-lang="sk">Kontroly proti odpočúvaniu a podvrhnutým aplikáciám: certifikáty pridané do telefónu, ktoré môžu slúžiť na čítanie šifrovanej komunikácie; systém alebo aplikácie podpísané verejným testovacím kľúčom alebo kľúčom, ktorým bol podľa Googlu (2022) podpísaný malvér; kombinácia právomocí, ktorú používa bankový malvér.</li>
     <li data-lang="sk">Nález z jednej aplikácie môžeš zdieľať — bez údajov o telefóne a iných aplikáciách.</li>
     <li data-lang="sk">Kontrola telefónu: bezpečnostná aktualizácia, zámok obrazovky, ladenie USB, známe znaky rootu — a časť „Môže ma niekto sledovať?“ so zoznamom aplikácií, ktoré majú právomoci zneužiteľné na sledovanie (služba dostupnosti, prístup k notifikáciám, správca zariadenia, klávesnica, inštalovanie aplikácií).</li>
     <li data-lang="sk">Sedem jazykov: slovenčina, angličtina, nemčina, francúzština, španielčina, taliančina a zjednodušená čínština (čínsky preklad neskontroloval rodený hovoriaci).</li>
@@ -314,6 +327,7 @@
     <li data-lang="en">Remembers results and, after an app updates, shows what changed — with a history for each app.</li>
     <li data-lang="en">For each finding, tells you what you can do — for example, take away location access the app doesn't need.</li>
     <li data-lang="en">Lets you save the list of apps, trackers and permissions to a CSV file.</li>
+    <li data-lang="en">Checks against eavesdropping and fake apps: certificates added to the phone that can be used to read encrypted traffic; a system or apps signed with a public test key or a key that, according to Google (2022), was used to sign malware; the combination of powers used by banking malware.</li>
     <li data-lang="en">Lets you share the finding for a single app — with no data about your phone or other apps.</li>
     <li data-lang="en">Phone check: security patch, screen lock, USB debugging, known signs of root — and a section “Could someone be spying on me?” listing apps with powers that can be abused for spying (accessibility service, notification access, device admin, keyboard, installing apps).</li>
     <li data-lang="en">Seven languages: Slovak, English, German, French, Spanish, Italian and Simplified Chinese (the Chinese translation has not been reviewed by a native speaker).</li>
