@@ -14,7 +14,254 @@ const LOGO_MAX_BYTES = 500 * 1024;
 const TYPE_ICONS = {
   url: '🔗', text: '✎', wifi: '📶', vcard: '👤',
   email: '✉', sms: '💬', geo: '📍',
+  code128: '▮', ean13: '▮', ean8: '▮', upca: '▮', code39: '▮',
 };
+
+// ═══════════════════════════════════════════════════════
+// Čiarové kódy — vlastný kóder, žiadna knižnica ani sieť
+// Code 128 (auto B/C), EAN-13, EAN-8, UPC-A, Code 39
+// ═══ BARCODE-START ═══
+const BARCODE_TYPES = new Set(['code128', 'ean13', 'ean8', 'upca', 'code39']);
+const isBarcode = (t) => BARCODE_TYPES.has(t);
+const BAR_MAX_CHARS = 80;
+
+class BarError extends Error {
+  constructor(key, ...args) { super(key); this.key = key; this.args = args; }
+}
+
+// Code 128: šírky prvkov (pruh, medzera, ...) pre hodnoty 0–106
+const C128 = [
+  '212222','222122','222221','121223','121322','131222','122213','122312','132212','221213',
+  '221312','231212','112232','122132','122231','113222','123122','123221','223211','221132',
+  '221231','213212','223112','312131','311222','321122','321221','312212','322112','322211',
+  '212123','212321','232121','111323','131123','131321','112313','132113','132311','211313',
+  '231113','231311','112133','112331','132131','113123','113321','133121','313121','211331',
+  '231131','213113','213311','213131','311123','311321','331121','312113','312311','332111',
+  '314111','221411','431111','111224','111422','121124','121421','141122','141221','112214',
+  '112412','122114','122411','142112','142211','241211','221114','413111','241112','134111',
+  '111242','121142','121241','114212','124112','124211','411212','421112','421211','212141',
+  '214121','412121','111143','111341','131141','114113','114311','411113','411311','113141',
+  '114131','311141','411131','211412','211214','211232','2331112',
+];
+
+function widthsToBits(w) {
+  let s = '', bar = true;
+  for (const ch of w) { s += (bar ? '1' : '0').repeat(+ch); bar = !bar; }
+  return s;
+}
+
+function encodeCode128(text) {
+  for (const ch of text) {
+    const c = ch.codePointAt(0);
+    if (c < 32 || c > 126) throw new BarError('barCharset', ch);
+  }
+  const isD = (ch) => ch >= '0' && ch <= '9';
+  const runAt = (i) => { let j = i; while (j < text.length && isD(text[j])) j++; return j - i; };
+  const vals = [];
+  let mode = null, i = 0;
+  while (i < text.length) {
+    const run = runAt(i);
+    let useC = false;
+    if (mode === null) useC = run >= 4 || (run >= 2 && run === text.length && run % 2 === 0);
+    else if (mode === 'B') useC = run >= 6 || (run >= 4 && i + run === text.length);
+    if (useC) {
+      let r = run;
+      if (r % 2) { // nepárny počet číslic: prvú zakóduj v B
+        if (mode === null) { vals.push(104); mode = 'B'; }
+        vals.push(text.charCodeAt(i) - 32); i++; r--;
+      }
+      vals.push(mode === null ? 105 : 99); mode = 'C';
+      for (; r > 0; r -= 2, i += 2) vals.push(+text.substr(i, 2));
+    } else {
+      if (mode === null) { vals.push(104); mode = 'B'; }
+      else if (mode === 'C') { vals.push(100); mode = 'B'; }
+      vals.push(text.charCodeAt(i) - 32); i++;
+    }
+  }
+  let sum = vals[0];
+  for (let k = 1; k < vals.length; k++) sum += vals[k] * k;
+  vals.push(sum % 103, 106);
+  return {
+    bits: vals.map(v => widthsToBits(C128[v])).join(''),
+    quietL: 10, quietR: 10, guards: null, text, texts: null,
+  };
+}
+
+// Code 39: n = úzky, w = široký (3×); 5 pruhov + 4 medzery
+const C39_CHARS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ-. $/+%*';
+const C39 = [
+  'nnnwwnwnn','wnnwnnnnw','nnwwnnnnw','wnwwnnnnn','nnnwwnnnw','wnnwwnnnn','nnwwwnnnn','nnnwnnwnw','wnnwnnwnn','nnwwnnwnn',
+  'wnnnnwnnw','nnwnnwnnw','wnwnnwnnn','nnnnwwnnw','wnnnwwnnn','nnwnwwnnn','nnnnnwwnw','wnnnnwwnn','nnwnnwwnn','nnnnwwwnn',
+  'wnnnnnnww','nnwnnnnww','wnwnnnnwn','nnnnwnnww','wnnnwnnwn','nnwnwnnwn','nnnnnnwww','wnnnnnwwn','nnwnnnwwn','nnnnwnwwn',
+  'wwnnnnnnw','nwwnnnnnw','wwwnnnnnn','nwnnwnnnw','wwnnwnnnn','nwwnwnnnn','nwnnnnwnw','wwnnnnwnn','nwwnnnwnn','nwnwnwnnn',
+  'nwnwnnnwn','nwnnnwnwn','nnnwnwnwn','nwnnwnwnn',
+];
+
+function encodeCode39(raw) {
+  const text = raw.toUpperCase();
+  for (const ch of text) {
+    if (ch === '*' || C39_CHARS.indexOf(ch) < 0) throw new BarError('barCharset', ch);
+  }
+  const full = '*' + text + '*';
+  const parts = [];
+  for (const ch of full) {
+    const pat = C39[C39_CHARS.indexOf(ch)];
+    parts.push(widthsToBits(pat.replace(/n/g, '1').replace(/w/g, '3')));
+  }
+  return { bits: parts.join('0'), quietL: 10, quietR: 10, guards: null, text, texts: null };
+}
+
+// EAN / UPC
+const EAN_L = ['0001101','0011001','0010011','0111101','0100011','0110001','0101111','0111011','0110111','0001011'];
+const EAN_G = ['0100111','0110011','0011011','0100001','0011101','0111001','0000101','0010001','0001001','0010111'];
+const EAN_R = EAN_L.map(p => p.replace(/./g, b => (b === '1' ? '0' : '1')));
+const EAN_PAR = ['LLLLLL','LLGLGG','LLGGLG','LLGGGL','LGLLGG','LGGLLG','LGGGLL','LGLGLG','LGLGGL','LGGLGL'];
+
+function eanCheckDigit(digits) {
+  let s = 0;
+  for (let k = 0; k < digits.length; k++) {
+    s += (+digits[digits.length - 1 - k]) * (k % 2 === 0 ? 3 : 1);
+  }
+  return (10 - (s % 10)) % 10;
+}
+
+function eanNormalize(raw, len) {
+  const t = raw.replace(/[\s-]/g, '');
+  if (!/^\d+$/.test(t)) throw new BarError('barDigits');
+  if (t.length === len - 1) return t + eanCheckDigit(t);
+  if (t.length === len) {
+    const c = eanCheckDigit(t.slice(0, -1));
+    if (+t[len - 1] !== c) throw new BarError('barCheck', c);
+    return t;
+  }
+  throw new BarError('barLength', len - 1, len);
+}
+
+const range = (a, b) => { const r = []; for (let i = a; i <= b; i++) r.push(i); return r; };
+// Stred číslice: modul (začiatok + 3.5)
+const digitX = (start, k) => start + 7 * k + 3.5;
+
+function encodeEan13(raw) {
+  const d = eanNormalize(raw, 13);
+  const par = EAN_PAR[+d[0]];
+  let bits = '101';
+  for (let k = 0; k < 6; k++) bits += (par[k] === 'L' ? EAN_L : EAN_G)[+d[k + 1]];
+  bits += '01010';
+  for (let k = 0; k < 6; k++) bits += EAN_R[+d[k + 7]];
+  bits += '101';
+  const texts = [{ t: d[0], x: -2, anchor: 'end' }];
+  for (let k = 0; k < 6; k++) texts.push({ t: d[k + 1], x: digitX(3, k), anchor: 'middle' });
+  for (let k = 0; k < 6; k++) texts.push({ t: d[k + 7], x: digitX(50, k), anchor: 'middle' });
+  return { bits, quietL: 11, quietR: 7, guards: new Set([...range(0, 2), ...range(45, 49), ...range(92, 94)]), text: d, texts };
+}
+
+function encodeEan8(raw) {
+  const d = eanNormalize(raw, 8);
+  let bits = '101';
+  for (let k = 0; k < 4; k++) bits += EAN_L[+d[k]];
+  bits += '01010';
+  for (let k = 0; k < 4; k++) bits += EAN_R[+d[k + 4]];
+  bits += '101';
+  const texts = [];
+  for (let k = 0; k < 4; k++) texts.push({ t: d[k], x: digitX(3, k), anchor: 'middle' });
+  for (let k = 0; k < 4; k++) texts.push({ t: d[k + 4], x: digitX(36, k), anchor: 'middle' });
+  return { bits, quietL: 7, quietR: 7, guards: new Set([...range(0, 2), ...range(31, 35), ...range(64, 66)]), text: d, texts };
+}
+
+function encodeUpcA(raw) {
+  const d = eanNormalize(raw, 12);
+  let bits = '101';
+  for (let k = 0; k < 6; k++) bits += EAN_L[+d[k]];
+  bits += '01010';
+  for (let k = 0; k < 6; k++) bits += EAN_R[+d[k + 6]];
+  bits += '101';
+  const texts = [{ t: d[0], x: -2, anchor: 'end' }];
+  for (let k = 1; k < 6; k++) texts.push({ t: d[k], x: digitX(3, k), anchor: 'middle' });
+  for (let k = 0; k < 5; k++) texts.push({ t: d[k + 6], x: digitX(50, k), anchor: 'middle' });
+  texts.push({ t: d[11], x: 97, anchor: 'start' });
+  // pri UPC-A sú predĺžené aj pruhy prvej a poslednej číslice
+  return { bits, quietL: 9, quietR: 9, guards: new Set([...range(0, 9), ...range(45, 49), ...range(85, 94)]), text: d, texts };
+}
+
+function encodeBarcode(type, raw) {
+  if (raw.length > BAR_MAX_CHARS) throw new BarError('barTooLong');
+  switch (type) {
+    case 'code128': return encodeCode128(raw);
+    case 'code39': return encodeCode39(raw);
+    case 'ean13': return encodeEan13(raw);
+    case 'ean8': return encodeEan8(raw);
+    case 'upca': return encodeUpcA(raw);
+  }
+  throw new Error('unknown barcode type ' + type);
+}
+
+// Geometria v pixeloch — spoločná pre canvas aj SVG, aby PNG a SVG boli zhodné
+function barcodeLayout(enc, targetWidth, showText) {
+  const n = enc.bits.length;
+  const totalModules = enc.quietL + n + enc.quietR;
+  const m = Math.max(1, Math.floor(targetWidth / totalModules)); // celé px = ostré hrany
+  const W = totalModules * m;
+  const isEan = !!enc.texts;
+  const barH = Math.max(40, Math.round(W * (isEan ? 0.5 : 0.28)));
+  const pad = Math.max(6, m * 4);
+  let font = 0;
+  if (showText) {
+    font = isEan ? Math.round(m * 7.5) : Math.round(Math.min(m * 10, (n * m) / (enc.text.length * 0.62), 48));
+    font = Math.max(10, font);
+  }
+  const guardExt = showText && isEan ? Math.round(font * 0.55) : 0;
+  const textTop = pad + barH + (isEan ? Math.round(m * 1) : Math.round(font * 0.3));
+  const H = showText ? textTop + Math.round(font * 1.05) + pad : pad + barH + pad;
+  // pruhy: zlúčené behy rovnakej výšky
+  const rects = [];
+  let i = 0;
+  while (i < n) {
+    if (enc.bits[i] !== '1') { i++; continue; }
+    const long = !!(guardExt && enc.guards && enc.guards.has(i));
+    let j = i;
+    while (j < n && enc.bits[j] === '1' && !!(guardExt && enc.guards && enc.guards.has(j)) === long) j++;
+    rects.push({ x: (enc.quietL + i) * m, y: pad, w: (j - i) * m, h: barH + (long ? guardExt : 0) });
+    i = j;
+  }
+  const texts = [];
+  if (showText) {
+    const baseline = textTop + Math.round(font * 0.8);
+    if (isEan) {
+      enc.texts.forEach(t => texts.push({ t: t.t, x: (enc.quietL + t.x) * m, y: baseline, anchor: t.anchor }));
+    } else {
+      texts.push({ t: enc.text, x: W / 2, y: baseline, anchor: 'middle' });
+    }
+  }
+  return { W, H, rects, texts, font };
+}
+
+const BAR_FONT = "'JetBrains Mono', ui-monospace, monospace";
+
+function drawBarcodeCanvas(canvas, L, fg, bg) {
+  canvas.width = L.W; canvas.height = L.H;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, L.W, L.H);
+  ctx.fillStyle = fg;
+  L.rects.forEach(r => ctx.fillRect(r.x, r.y, r.w, r.h));
+  if (L.texts.length) {
+    ctx.font = `500 ${L.font}px ${BAR_FONT}`;
+    ctx.textBaseline = 'alphabetic';
+    const map = { start: 'left', middle: 'center', end: 'right' };
+    L.texts.forEach(t => { ctx.textAlign = map[t.anchor]; ctx.fillText(t.t, t.x, t.y); });
+  }
+}
+
+function barcodeSvg(L, fg, bg) {
+  const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const p = [`<svg xmlns="http://www.w3.org/2000/svg" width="${L.W}" height="${L.H}" viewBox="0 0 ${L.W} ${L.H}" shape-rendering="crispEdges">`,
+    `<rect width="${L.W}" height="${L.H}" fill="${esc(bg)}"/>`,
+    `<path fill="${esc(fg)}" d="${L.rects.map(r => `M${r.x} ${r.y}h${r.w}v${r.h}h${-r.w}z`).join('')}"/>`];
+  L.texts.forEach(t => p.push(`<text x="${t.x}" y="${t.y}" text-anchor="${t.anchor}" font-family="JetBrains Mono, ui-monospace, monospace" font-weight="500" font-size="${L.font}" fill="${esc(fg)}">${esc(t.t)}</text>`));
+  p.push('</svg>');
+  return p.join('');
+}
+// ═══ BARCODE-END ═══
+
 
 // ═══ State ═══
 let lang = 'sk';
@@ -31,13 +278,30 @@ document.addEventListener('DOMContentLoaded', () => {
   loadHistory();
   bindEvents();
 
-  // If user previously selected a language, skip the picker
-  const savedLang = localStorage.getItem(LANG_KEY);
-  if (savedLang && window.I18N[savedLang]) {
-    lang = savedLang;
-    enterApp(false);
+  lang = detectLang();
+  const app = document.getElementById('app');
+  app.style.display = 'flex';
+  app.classList.add('visible');
+  initApp();
+  // canvas použije JetBrains Mono až keď je načítaný — prekresli po načítaní
+  if (document.fonts && document.fonts.load) {
+    document.fonts.load("500 16px 'JetBrains Mono'").then(() => { if (isBarcode(currentType)) regenerate(); }).catch(() => {});
   }
 });
+
+function detectLang() {
+  let saved = null;
+  try { saved = localStorage.getItem(LANG_KEY); } catch (e) { /* súkromný režim */ }
+  if (saved && window.I18N[saved]) return saved;
+  const prefs = navigator.languages || [navigator.language || 'sk'];
+  for (const p of prefs) {
+    const code = String(p).toLowerCase().slice(0, 2);
+    if (code === 'sk' || code === 'cs') return 'sk';
+    if (code === 'fr') return 'fr';
+    if (code === 'en') return 'en';
+  }
+  return 'sk';
+}
 
 function bindEvents() {
   // All input fields trigger debounced regenerate
@@ -69,32 +333,12 @@ function bindEvents() {
 // ═══════════════════════════════════════════════════════
 // Language selection / switching
 // ═══════════════════════════════════════════════════════
-function selectLang(l) {
+function setLang(l) {
+  if (!window.I18N[l]) return;
   lang = l;
-  localStorage.setItem(LANG_KEY, l);
-  enterApp(true);
-}
-
-function enterApp(animate) {
-  const langScreen = document.getElementById('lang-screen');
-  const app = document.getElementById('app');
-
-  if (animate) {
-    langScreen.classList.add('leaving');
-    setTimeout(() => {
-      langScreen.style.display = 'none';
-      app.style.display = 'flex';
-      setTimeout(() => {
-        app.classList.add('visible');
-        initApp();
-      }, 20);
-    }, 600);
-  } else {
-    langScreen.style.display = 'none';
-    app.style.display = 'flex';
-    app.classList.add('visible');
-    initApp();
-  }
+  try { localStorage.setItem(LANG_KEY, l); } catch (e) { /* ignore */ }
+  applyLang();
+  regenerate(); // hint a chybové hlášky čiarového kódu sú jazykové
 }
 
 function initApp() {
@@ -102,32 +346,20 @@ function initApp() {
   renderHistory();
   maybeShowCookieBanner();
 
-  // Trigger initial generate if there's a value (e.g., after page refresh)
-  regenerate();
-}
-
-function switchLang() {
-  const app = document.getElementById('app');
-  const langScreen = document.getElementById('lang-screen');
-  app.style.opacity = '0';
-  setTimeout(() => {
-    app.style.display = 'none';
-    langScreen.style.display = 'flex';
-    langScreen.classList.remove('leaving');
-    langScreen.style.opacity = '1';
-    langScreen.style.transform = 'none';
-    app.classList.remove('visible');
-    app.style.opacity = '';
-  }, 300);
+  // Prehliadač si po reloade pamätá vybraný typ aj hodnoty — zosynchronizuj a vygeneruj
+  onTypeChange();
 }
 
 function applyLang() {
   const c = window.I18N[lang];
   document.documentElement.lang = lang;
 
-  // Header
-  document.getElementById('curr-flag').textContent = c.flag;
-  document.getElementById('lang-btn-label').textContent = c.switchBtn;
+  // Header: aktívny jazyk
+  document.querySelectorAll('.lang-toggle button').forEach(b => {
+    const on = b.dataset.lang === lang;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
 
   // History panel
   document.getElementById('history-title').textContent = c.historyTitle;
@@ -153,6 +385,10 @@ function applyLang() {
   document.getElementById('dl-png-label').textContent = c.dlPng;
   document.getElementById('dl-svg-label').textContent = c.dlSvg;
   document.getElementById('copy-label').textContent = c.copyClipboard;
+
+  document.getElementById('og-qr').label = c.groupQr;
+  document.getElementById('og-bar').label = c.groupBar;
+  applyTypeUi();
 
   // Type select options
   document.querySelectorAll('#qr-type option').forEach(opt => {
@@ -186,16 +422,27 @@ function applyLang() {
 function onTypeChange() {
   currentType = document.getElementById('qr-type').value;
 
-  // Show only the relevant input group
+  // Show only the relevant input group (data-type môže obsahovať viac typov)
   document.querySelectorAll('.input-group').forEach(g => {
-    g.style.display = g.dataset.type === currentType ? '' : 'none';
+    g.style.display = g.dataset.type.split(' ').includes(currentType) ? '' : 'none';
   });
+  applyTypeUi();
 
   // Show sensitive warning for wifi/vcard
   const warn = document.getElementById('sensitive-warning');
   warn.style.display = SENSITIVE_TYPES.has(currentType) ? '' : 'none';
 
   regenerate();
+}
+
+// QR-only voľby (ECC, logo) skryť pri čiarovom kóde; nápoveda formátu
+function applyTypeUi() {
+  const c = window.I18N[lang];
+  const bar = isBarcode(currentType);
+  document.getElementById('ecc-block').style.display = bar ? 'none' : '';
+  document.getElementById('logo-block').style.display = bar ? 'none' : '';
+  document.getElementById('size-label').textContent = bar ? c.widthLabel : c.sizeLabel;
+  document.getElementById('bar-hint').textContent = bar ? c.barHint[currentType] : '';
 }
 
 // ═══════════════════════════════════════════════════════
@@ -260,6 +507,15 @@ function buildData() {
       if (!lat || !lng) return null;
       return `geo:${lat},${lng}`;
     }
+    case 'code128': {
+      // Code 128 kóduje aj medzery na okrajoch — neorezávať
+      const raw = document.getElementById('in-bar').value;
+      return raw.length ? raw : null;
+    }
+    case 'ean13': case 'ean8': case 'upca': case 'code39': {
+      const raw = v('in-bar');
+      return raw || null;
+    }
   }
   return null;
 }
@@ -277,15 +533,34 @@ function regenerate() {
   const card = document.getElementById('preview-card');
   const emptyText = document.getElementById('preview-empty-text');
   const container = document.getElementById('qr-canvas');
+  const barCanvas = document.getElementById('bar-canvas');
+  const barErr = document.getElementById('bar-error');
+  barErr.style.display = 'none';
 
-  if (!data) {
+  const showEmpty = () => {
     qrCurrentlyValid = false;
     card.classList.add('empty');
     emptyText.style.display = '';
     container.style.display = 'none';
+    barCanvas.style.display = 'none';
+    updateDownloadButtons();
+  };
+
+  if (!data) { showEmpty(); return; }
+
+  if (isBarcode(currentType)) {
+    const L = currentBarcodeLayout();
+    if (!L) { showEmpty(); return; }
+    drawBarcodeCanvas(barCanvas, L, document.getElementById('opt-fg').value, document.getElementById('opt-bg').value);
+    qrCurrentlyValid = true;
+    card.classList.remove('empty');
+    emptyText.style.display = 'none';
+    container.style.display = 'none';
+    barCanvas.style.display = '';
     updateDownloadButtons();
     return;
   }
+  barCanvas.style.display = 'none';
 
   if (typeof QRCodeStyling === 'undefined') {
     console.warn('qr-code-styling not loaded yet');
@@ -346,6 +621,42 @@ function regenerate() {
   updateDownloadButtons();
 }
 
+// Zakóduje aktuálny vstup; pri chybe ukáže hlášku a vráti null
+function currentBarcodeLayout() {
+  const data = buildData();
+  if (!data) return null;
+  const c = window.I18N[lang];
+  const barErr = document.getElementById('bar-error');
+  try {
+    const enc = encodeBarcode(currentType, data);
+    const size = parseInt(document.getElementById('opt-size').value, 10);
+    const showText = document.getElementById('in-bar-text').checked;
+    return barcodeLayout(enc, size, showText);
+  } catch (e) {
+    if (!(e instanceof BarError)) { console.warn(e); barErr.textContent = c.err.generic; }
+    else {
+      const msg = c.err[e.key];
+      barErr.textContent = typeof msg === 'function' ? msg(...e.args) : msg;
+    }
+    barErr.style.display = '';
+    return null;
+  }
+}
+
+function triggerDownload(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function barCanvasBlob() {
+  return new Promise((resolve, reject) => {
+    document.getElementById('bar-canvas').toBlob(b => (b ? resolve(b) : reject(new Error('toBlob failed'))), 'image/png');
+  });
+}
+
 function updateDownloadButtons() {
   ['dl-png-btn', 'dl-svg-btn', 'copy-btn'].forEach(id => {
     document.getElementById(id).disabled = !qrCurrentlyValid;
@@ -400,7 +711,24 @@ function removeLogo(e) {
 // Downloads & clipboard
 // ═══════════════════════════════════════════════════════
 function downloadQr(extension) {
-  if (!qrInstance || !qrCurrentlyValid) return;
+  if (!qrCurrentlyValid) return;
+
+  if (isBarcode(currentType)) {
+    const L = currentBarcodeLayout();
+    if (!L) return;
+    const name = `gencod-${currentType}.${extension}`;
+    if (extension === 'svg') {
+      const svg = barcodeSvg(L, document.getElementById('opt-fg').value, document.getElementById('opt-bg').value);
+      triggerDownload(new Blob([svg], { type: 'image/svg+xml' }), name);
+      saveToHistory();
+    } else {
+      barCanvasBlob().then(b => { triggerDownload(b, name); saveToHistory(); })
+        .catch(err => { console.warn(err); alert(window.I18N[lang].err.generic); });
+    }
+    return;
+  }
+
+  if (!qrInstance) return;
 
   // For SVG, qr-code-styling requires the instance type = svg.
   // Rebuild a one-off SVG instance to export.
@@ -432,10 +760,12 @@ function downloadQr(extension) {
 }
 
 async function copyQrToClipboard() {
-  if (!qrInstance || !qrCurrentlyValid) return;
+  if (!qrCurrentlyValid) return;
+  const bar = isBarcode(currentType);
+  if (!bar && !qrInstance) return;
   const c = window.I18N[lang];
   try {
-    const blob = await qrInstance.getRawData('png');
+    const blob = bar ? await barCanvasBlob() : await qrInstance.getRawData('png');
     if (!navigator.clipboard || !navigator.clipboard.write) {
       throw new Error('Clipboard API not available');
     }
@@ -476,9 +806,9 @@ function saveToHistory() {
       ecc: document.getElementById('opt-ecc').value,
       fg: document.getElementById('opt-fg').value,
       bg: document.getElementById('opt-bg').value,
-      hasLogo: !!logoDataUrl,
-      logo: logoDataUrl,
-      logoName: logoFileName,
+      hasLogo: !isBarcode(currentType) && !!logoDataUrl,
+      logo: isBarcode(currentType) ? null : logoDataUrl,
+      logoName: isBarcode(currentType) ? '' : logoFileName,
     },
     ts: Date.now(),
   };
@@ -504,6 +834,7 @@ function snapshotInputs() {
     'in-email-to', 'in-email-subject', 'in-email-body',
     'in-sms-phone', 'in-sms-body',
     'in-geo-lat', 'in-geo-lng',
+    'in-bar', 'in-bar-text',
   ];
   const snap = {};
   ids.forEach(id => {
@@ -602,6 +933,8 @@ function previewText(entry) {
     case 'email': return inp['in-email-to'] || entry.data;
     case 'sms': return inp['in-sms-phone'] || entry.data;
     case 'geo': return `${inp['in-geo-lat']}, ${inp['in-geo-lng']}`;
+    case 'code128': case 'ean13': case 'ean8': case 'upca': case 'code39':
+      return `${entry.type.toUpperCase()} · ${inp['in-bar'] || entry.data}`;
     default: return entry.data.slice(0, 60);
   }
 }
@@ -653,7 +986,7 @@ function restoreFromHistory(id) {
       document.getElementById('logo-preview').style.display = 'flex';
       document.getElementById('logo-img').src = logoDataUrl;
       document.getElementById('logo-name').textContent = logoFileName;
-    } else if (logoDataUrl) {
+    } else if (logoDataUrl && !isBarcode(entry.type)) {
       // History entry had no logo but we currently do - clear it
       logoDataUrl = null;
       logoFileName = '';
@@ -693,6 +1026,3 @@ function acceptCookies() {
   localStorage.setItem(COOKIE_KEY, '1');
   document.getElementById('cookie-banner').classList.remove('visible');
 }
-
-
-
