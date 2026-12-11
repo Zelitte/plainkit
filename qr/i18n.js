@@ -9,7 +9,7 @@ window.I18N = {
     // History panel
     historyTitle: 'História',
     historyCount: (n, max) => `${n} / ${max}`,
-    historyEmpty: 'Zatiaľ žiadne kódy.\nVygenerované QR sa zobrazia tu.',
+    historyEmpty: 'Zatiaľ žiadne kódy.\nVygenerované kódy sa zobrazia tu.',
     historyClear: 'Vymazať históriu',
     historyClearConfirm: 'Naozaj vymazať celú históriu?',
     historyItemDelete: 'Vymazať záznam',
@@ -38,7 +38,14 @@ window.I18N = {
       email: 'Email',
       sms: 'SMS',
       geo: 'Geolokácia',
+      code128: 'Code 128 (text, čísla)',
+      ean13: 'EAN-13 (tovar)',
+      ean8: 'EAN-8 (malý tovar)',
+      upca: 'UPC-A (USA/Kanada)',
+      code39: 'Code 39 (priemysel)',
     },
+    groupQr: 'QR kód',
+    groupBar: 'Čiarový kód',
 
     sensitiveWarning: 'Tento typ obsahuje citlivé údaje — neuloží sa do histórie.',
 
@@ -62,7 +69,17 @@ window.I18N = {
       smsBody: 'Správa',
       geoLat: 'Zemepisná šírka',
       geoLng: 'Zemepisná dĺžka',
+      barValue: 'Obsah kódu',
+      barShowText: 'Zobraziť text pod kódom',
     },
+    barHint: {
+      code128: 'Písmená bez diakritiky, číslice a bežné znaky (ASCII). Univerzálny formát pre sklady a štítky.',
+      ean13: '12 číslic — kontrolná 13. sa dopočíta. Ak zadáš 13, overí sa. Reálny tovar potrebuje číslo pridelené od GS1.',
+      ean8: '7 číslic — kontrolná 8. sa dopočíta. Ak zadáš 8, overí sa.',
+      upca: '11 číslic — kontrolná 12. sa dopočíta. Ak zadáš 12, overí sa.',
+      code39: 'Veľké písmená A–Z, číslice a znaky - . $ / + % a medzera. Malé písmená sa prevedú na veľké.',
+    },
+    widthLabel: 'Šírka',
 
     // Styling
     stylingTitle: 'Vzhľad',
@@ -78,7 +95,7 @@ window.I18N = {
     logoRemove: 'Odstrániť',
 
     // Output
-    outputEmpty: 'Vyplňte vstup pre náhľad QR kódu',
+    outputEmpty: 'Vyplňte vstup pre náhľad kódu',
     dlPng: 'PNG',
     dlSvg: 'SVG',
     copyClipboard: 'Skopírovať',
@@ -88,7 +105,7 @@ window.I18N = {
     toolsTitle: 'Nástroje',
 
     // Cookie banner
-    cookieText: '🍪 <strong>Stránka používa lokálne úložisko</strong> na ukladanie histórie a jazyka. Anonymné štatistiky návštevnosti cez Cloudflare (bez cookies). Žiadne reklamy, žiadne cookies tretích strán, žiadny personalizovaný tracking.',
+    cookieText: '🍪 <strong>Stránka používa lokálne úložisko</strong> na ukladanie histórie a jazyka. Žiadne reklamy, žiadne cookies tretích strán, žiadny personalizovaný tracking.',
     cookieBtn: 'Rozumiem',
 
     // Errors
@@ -99,6 +116,11 @@ window.I18N = {
       logoInvalid: 'Súbor nie je platný obrázok.',
       copyFail: 'Kopírovanie zlyhalo.',
       generic: 'Niečo sa pokazilo.',
+      barCharset: (ch) => `Znak „${ch}“ sa v tomto formáte nedá zakódovať.`,
+      barDigits: 'Povolené sú len číslice 0–9.',
+      barLength: (a, b) => `Zadaj ${a} číslic (alebo ${b} aj s kontrolnou).`,
+      barCheck: (d) => `Nesprávna kontrolná číslica — mala by byť ${d}.`,
+      barTooLong: 'Text je príliš dlhý pre čiarový kód — použi radšej QR.',
     },
   },
 
@@ -108,7 +130,7 @@ window.I18N = {
 
     historyTitle: 'History',
     historyCount: (n, max) => `${n} / ${max}`,
-    historyEmpty: 'No codes yet.\nGenerated QR codes will appear here.',
+    historyEmpty: 'No codes yet.\nGenerated codes will appear here.',
     historyClear: 'Clear history',
     historyClearConfirm: 'Really clear all history?',
     historyItemDelete: 'Delete entry',
@@ -135,7 +157,14 @@ window.I18N = {
       email: 'Email',
       sms: 'SMS',
       geo: 'Geolocation',
+      code128: 'Code 128 (text, numbers)',
+      ean13: 'EAN-13 (retail)',
+      ean8: 'EAN-8 (small products)',
+      upca: 'UPC-A (US/Canada)',
+      code39: 'Code 39 (industrial)',
     },
+    groupQr: 'QR code',
+    groupBar: 'Barcode',
 
     sensitiveWarning: 'This type contains sensitive data — it will not be saved to history.',
 
@@ -158,7 +187,17 @@ window.I18N = {
       smsBody: 'Message',
       geoLat: 'Latitude',
       geoLng: 'Longitude',
+      barValue: 'Barcode content',
+      barShowText: 'Show text below the code',
     },
+    barHint: {
+      code128: 'Letters without accents, digits and common symbols (ASCII). Universal format for warehouses and labels.',
+      ean13: '12 digits — the 13th check digit is calculated. Enter 13 to have it verified. Real products need a number assigned by GS1.',
+      ean8: '7 digits — the 8th check digit is calculated. Enter 8 to have it verified.',
+      upca: '11 digits — the 12th check digit is calculated. Enter 12 to have it verified.',
+      code39: 'Capital letters A–Z, digits, the symbols - . $ / + % and space. Lowercase is converted to uppercase.',
+    },
+    widthLabel: 'Width',
 
     stylingTitle: 'Appearance',
     sizeLabel: 'Size',
@@ -172,7 +211,7 @@ window.I18N = {
     logoUpload: 'Add logo',
     logoRemove: 'Remove',
 
-    outputEmpty: 'Fill in input to preview QR code',
+    outputEmpty: 'Fill in the input to preview the code',
     dlPng: 'PNG',
     dlSvg: 'SVG',
     copyClipboard: 'Copy',
@@ -180,7 +219,7 @@ window.I18N = {
 
     toolsTitle: 'Tools',
 
-    cookieText: '🍪 <strong>This site uses local storage</strong> to save history and language. Anonymous visit statistics via Cloudflare (no cookies). No ads, no third-party cookies, no personalized tracking.',
+    cookieText: '🍪 <strong>This site uses local storage</strong> to save history and language. No ads, no third-party cookies, no personalized tracking.',
     cookieBtn: 'Got it',
 
     err: {
@@ -190,6 +229,11 @@ window.I18N = {
       logoInvalid: 'File is not a valid image.',
       copyFail: 'Copy failed.',
       generic: 'Something went wrong.',
+      barCharset: (ch) => `The character “${ch}” cannot be encoded in this format.`,
+      barDigits: 'Only digits 0–9 are allowed.',
+      barLength: (a, b) => `Enter ${a} digits (or ${b} including the check digit).`,
+      barCheck: (d) => `Wrong check digit — it should be ${d}.`,
+      barTooLong: 'Text is too long for a barcode — use a QR code instead.',
     },
   },
 
@@ -199,7 +243,7 @@ window.I18N = {
 
     historyTitle: 'Historique',
     historyCount: (n, max) => `${n} / ${max}`,
-    historyEmpty: 'Aucun code pour le moment.\nLes QR générés apparaîtront ici.',
+    historyEmpty: 'Aucun code pour le moment.\nLes codes générés apparaîtront ici.',
     historyClear: "Effacer l'historique",
     historyClearConfirm: "Effacer tout l'historique ?",
     historyItemDelete: "Supprimer l'entrée",
@@ -226,7 +270,14 @@ window.I18N = {
       email: 'Email',
       sms: 'SMS',
       geo: 'Géolocalisation',
+      code128: 'Code 128 (texte, chiffres)',
+      ean13: 'EAN-13 (commerce)',
+      ean8: 'EAN-8 (petits produits)',
+      upca: 'UPC-A (USA/Canada)',
+      code39: 'Code 39 (industrie)',
     },
+    groupQr: 'Code QR',
+    groupBar: 'Code-barres',
 
     sensitiveWarning: 'Ce type contient des données sensibles — il ne sera pas enregistré dans l\'historique.',
 
@@ -249,7 +300,17 @@ window.I18N = {
       smsBody: 'Message',
       geoLat: 'Latitude',
       geoLng: 'Longitude',
+      barValue: 'Contenu du code',
+      barShowText: 'Afficher le texte sous le code',
     },
+    barHint: {
+      code128: 'Lettres sans accents, chiffres et symboles courants (ASCII). Format universel pour entrepôts et étiquettes.',
+      ean13: '12 chiffres — le 13e (clé de contrôle) est calculé. Saisissez-en 13 pour le vérifier. Un vrai produit nécessite un numéro attribué par GS1.',
+      ean8: '7 chiffres — le 8e (clé de contrôle) est calculé. Saisissez-en 8 pour le vérifier.',
+      upca: '11 chiffres — le 12e (clé de contrôle) est calculé. Saisissez-en 12 pour le vérifier.',
+      code39: 'Majuscules A–Z, chiffres, les symboles - . $ / + % et espace. Les minuscules sont converties.',
+    },
+    widthLabel: 'Largeur',
 
     stylingTitle: 'Apparence',
     sizeLabel: 'Taille',
@@ -263,7 +324,7 @@ window.I18N = {
     logoUpload: 'Ajouter un logo',
     logoRemove: 'Retirer',
 
-    outputEmpty: 'Remplissez le champ pour prévisualiser le QR',
+    outputEmpty: 'Remplissez le champ pour prévisualiser le code',
     dlPng: 'PNG',
     dlSvg: 'SVG',
     copyClipboard: 'Copier',
@@ -271,7 +332,7 @@ window.I18N = {
 
     toolsTitle: 'Outils',
 
-    cookieText: '🍪 <strong>Ce site utilise le stockage local</strong> pour enregistrer l\'historique et la langue. Statistiques de visite anonymes via Cloudflare (sans cookies). Pas de publicité, pas de cookies tiers, pas de suivi personnalisé.',
+    cookieText: '🍪 <strong>Ce site utilise le stockage local</strong> pour enregistrer l\'historique et la langue. Pas de publicité, pas de cookies tiers, pas de suivi personnalisé.',
     cookieBtn: 'Compris',
 
     err: {
@@ -281,6 +342,11 @@ window.I18N = {
       logoInvalid: 'Le fichier n\'est pas une image valide.',
       copyFail: 'Échec de la copie.',
       generic: 'Une erreur est survenue.',
+      barCharset: (ch) => `Le caractère « ${ch} » ne peut pas être encodé dans ce format.`,
+      barDigits: 'Seuls les chiffres 0–9 sont autorisés.',
+      barLength: (a, b) => `Saisissez ${a} chiffres (ou ${b} avec la clé de contrôle).`,
+      barCheck: (d) => `Clé de contrôle incorrecte — elle devrait être ${d}.`,
+      barTooLong: 'Texte trop long pour un code-barres — utilisez plutôt un QR.',
     },
   },
 };
