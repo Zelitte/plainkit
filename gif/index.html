@@ -1,1 +1,740 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#07090f">
+<title>plainkit · video na GIF</title>
+<meta name="description" id="meta-desc" content="Vyrob GIF z videa priamo v prehliadači. Orezanie, rýchlosť, fps. Video sa nikam neodosiela.">
+<meta property="og:title" content="plainkit · video na GIF">
+<meta property="og:description" content="Turn a video clip into a GIF right in your browser. Trim, speed, fps. Nothing is uploaded.">
+<meta property="og:image" content="https://plainkit.app/og-image.png">
+<meta property="og:url" content="https://plainkit.app/gif">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%2307090f'/%3E%3Ctext x='50' y='68' text-anchor='middle' font-family='Georgia,serif' font-size='62' font-style='italic' font-weight='600' fill='%2300d4e8'%3EP%3C/text%3E%3C/svg%3E">
+<style>
+  /* Self-hostované fonty — žiadne volania na Google. */
+  @font-face{font-family:'Inter';font-style:normal;font-weight:400;font-display:swap;src:url(/fonts/inter-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
+  @font-face{font-family:'Inter';font-style:normal;font-weight:400;font-display:swap;src:url(/fonts/inter-latin-ext-400-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;}
+  @font-face{font-family:'Inter';font-style:normal;font-weight:500;font-display:swap;src:url(/fonts/inter-latin-500-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
+  @font-face{font-family:'Inter';font-style:normal;font-weight:500;font-display:swap;src:url(/fonts/inter-latin-ext-500-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;}
+  @font-face{font-family:'Inter';font-style:normal;font-weight:600;font-display:swap;src:url(/fonts/inter-latin-600-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
+  @font-face{font-family:'Inter';font-style:normal;font-weight:600;font-display:swap;src:url(/fonts/inter-latin-ext-600-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;}
+  @font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:400;font-display:swap;src:url(/fonts/jetbrains-mono-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
+  @font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:400;font-display:swap;src:url(/fonts/jetbrains-mono-latin-ext-400-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;}
+  @font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:500;font-display:swap;src:url(/fonts/jetbrains-mono-latin-500-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
+  @font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:500;font-display:swap;src:url(/fonts/jetbrains-mono-latin-ext-500-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;}
+:root {
+  --bg: #0a0f14; --bg2: #11171f; --bg-deep: #07090f;
+  --glass: rgba(255,255,255,0.025);
+  --border: rgba(255,255,255,0.06); --border-strong: rgba(255,255,255,0.12);
+  --accent: #00d4e8; --accent-dim: rgba(0,212,232,0.13);
+  --yellow: #ffc629; --yellow-dim: rgba(255,198,41,0.10);
+  --text: #f5f7fa; --text-2: #8b95a3; --text-3: #4a5260;
+  --radius: 8px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Inter', sans-serif; color: var(--text); min-height: 100vh;
+  background: var(--bg);
+  background-image:
+    radial-gradient(ellipse 70% 40% at 50% 0%, var(--accent-dim), transparent 60%),
+    linear-gradient(180deg, var(--bg) 0%, var(--bg2) 100%);
+}
+a { color: var(--accent); }
+.mono { font-family: 'JetBrains Mono', monospace; }
+[hidden] { display: none !important; }
+/* ═══ Hlavička ═══ */
+.top { max-width: 880px; margin: 0 auto; padding: 22px 20px 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.brand { font-size: 1.5rem; font-weight: 600; letter-spacing: -0.03em; color: var(--text); text-decoration: none; }
+.brand .dot { color: var(--accent); }
+.brand .path { font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; font-weight: 400; color: var(--text-2); letter-spacing: 0; margin-left: 8px; }
+.brand:hover .path { color: var(--accent); }
+.eyebrow { font-family: 'JetBrains Mono', monospace; font-size: 0.66rem; letter-spacing: 0.24em; text-transform: uppercase; color: var(--accent); }
+.lang-switch { display: flex; gap: 4px; background: var(--glass); border: 1px solid var(--border); border-radius: 100px; padding: 4px; }
+.lang-switch button { background: transparent; border: none; cursor: pointer; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: var(--text-2); padding: 5px 12px; border-radius: 100px; }
+.lang-switch button.active { background: var(--accent-dim); color: var(--accent); }
+/* ═══ Obsah ═══ */
+.wrap { max-width: 880px; margin: 0 auto; padding: 28px 20px 40px; }
+h1 { font-size: 1.9rem; font-weight: 600; letter-spacing: -0.03em; margin-bottom: 10px; }
+.lead { color: var(--text-2); line-height: 1.65; max-width: 62ch; margin-bottom: 24px; }
+.drop {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  min-height: 150px; padding: 24px; cursor: pointer; text-align: center;
+  border: 1.5px dashed rgba(0,212,232,0.35); border-radius: 12px;
+  background: linear-gradient(135deg, rgba(0,212,232,0.06), transparent 60%), var(--glass);
+  transition: border-color 0.15s, background 0.15s;
+}
+.drop:hover, .drop.over { border-color: var(--accent); background: rgba(0,212,232,0.09); }
+.drop input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.drop-t { font-size: 1.05rem; font-weight: 500; }
+.drop-s { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: var(--text-2); }
+.card { background: var(--glass); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-top: 16px; }
+.card.warn { border-color: rgba(255,198,41,0.35); background: linear-gradient(135deg, var(--yellow-dim), transparent 60%), var(--glass); }
+.card.warn h2 { color: var(--yellow); }
+.card h2 { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent); margin-bottom: 12px; font-weight: 500; }
+.fname { font-weight: 500; font-size: 0.92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fsub { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: var(--text-2); margin-top: 3px; }
+video, .out-img { display: block; width: 100%; max-height: 360px; background: var(--bg-deep); border: 1px solid var(--border); border-radius: 6px; margin-top: 12px; object-fit: contain; }
+.out-img { width: auto; max-width: 100%; margin: 12px auto 0; }
+/* Orezanie */
+.trim { margin-top: 14px; }
+.trim-row { display: grid; grid-template-columns: 74px 1fr 64px auto; gap: 10px; align-items: center; margin-top: 8px; }
+.trim-row label, .row-l { font-size: 0.8rem; color: var(--text-2); }
+.trim-row output { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; text-align: right; }
+input[type=range] { width: 100%; accent-color: var(--accent); }
+.num-row { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 8px; }
+.num-row label { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; color: var(--text-2); }
+.num-row input { width: 110px; background: var(--bg-deep); border: 1px solid var(--border-strong); border-radius: 6px; color: var(--text); font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; padding: 7px 9px; }
+@media (max-width: 560px) { .trim-row { grid-template-columns: 60px 1fr 56px; } .trim-row .btn { grid-column: 1 / -1; } }
+/* Nastavenia */
+.opts { display: grid; grid-template-columns: 110px 1fr; gap: 10px 14px; align-items: center; margin-top: 16px; }
+@media (max-width: 480px) { .opts { grid-template-columns: 1fr; gap: 4px 0; } .opts .seg { margin-bottom: 8px; } }
+.seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--border-strong); border-radius: 8px; overflow: hidden; width: fit-content; }
+.seg button { appearance: none; border: 0; border-right: 1px solid var(--border); background: transparent; color: var(--text-2); font-family: 'JetBrains Mono', monospace; font-size: 0.76rem; padding: 8px 13px; cursor: pointer; }
+.seg button:last-child { border-right: 0; }
+.seg button:hover { color: var(--text); }
+.seg button.on { background: var(--accent); color: #05090d; font-weight: 500; }
+.est { margin-top: 14px; font-family: 'JetBrains Mono', monospace; font-size: 0.74rem; color: var(--text-2); line-height: 1.7; }
+.est .y { color: var(--yellow); }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+.btn {
+  background: transparent; border: 1px solid var(--border-strong); border-radius: var(--radius);
+  color: var(--text-2); font-family: 'JetBrains Mono', monospace; font-size: 0.74rem;
+  padding: 9px 14px; cursor: pointer; transition: all 0.15s; text-decoration: none; display: inline-block;
+}
+.btn:hover { border-color: var(--accent); color: var(--accent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #05090d; font-weight: 500; }
+.btn.primary:hover { filter: brightness(1.12); color: #05090d; }
+.btn.yel { border-color: var(--yellow); color: var(--yellow); }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.btn.sm { padding: 6px 10px; font-size: 0.68rem; }
+/* Priebeh */
+.pbar { height: 6px; border-radius: 100px; background: var(--bg-deep); overflow: hidden; margin-top: 10px; }
+.pfill { height: 100%; width: 0; background: var(--accent); transition: width 0.15s; }
+.pline { display: flex; justify-content: space-between; font-family: 'JetBrains Mono', monospace; font-size: 0.74rem; color: var(--text-2); }
+.note { margin-top: 10px; font-size: 0.85rem; color: var(--text-2); line-height: 1.55; }
+.note.err { color: var(--yellow); }
+/* Informácie */
+.info { margin-top: 40px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 720px) { .info { grid-template-columns: 1fr; } }
+.info-box { background: var(--glass); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; }
+.info-box h2 { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent); margin-bottom: 12px; font-weight: 500; }
+.info-box.warn h2 { color: var(--yellow); }
+.info-box ul { list-style: none; }
+.info-box li { font-size: 0.85rem; color: var(--text-2); line-height: 1.55; padding: 5px 0 5px 14px; position: relative; }
+.info-box li::before { content: '›'; position: absolute; left: 0; color: var(--accent); }
+.info-box.warn li::before { color: var(--yellow); }
+.geek { margin-top: 18px; text-align: center; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: var(--text-3); }
+.foot { text-align: center; font-family: 'JetBrains Mono', monospace; font-size: 0.66rem; color: var(--text-3); letter-spacing: 0.08em; padding: 24px 20px 32px; line-height: 1.8; }
+.foot a { color: var(--text-2); text-decoration: none; }
+.foot a:hover { color: var(--accent); }
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/" title="plainkit.app" translate="no">plainkit<span class="dot">.</span><span class="path">/gif</span></a>
+  <div class="eyebrow" translate="no">no ads · no signup · no tracking</div>
+  <div class="lang-switch" translate="no">
+    <button id="lang-sk" class="active" type="button">SK</button>
+    <button id="lang-en" type="button">EN</button>
+  </div>
+</header>
 
+<main class="wrap">
+  <h1 data-i18n="h1">Video na GIF</h1>
+  <p class="lead" data-i18n="lead">Vyber krátky úsek videa a sprav z neho GIF. Všetko beží v tvojom prehliadači, video sa nikam neodosiela.</p>
+
+  <label class="drop" id="drop">
+    <input type="file" id="file" accept="video/*,.mov,.mkv,.m4v">
+    <span class="drop-t" data-i18n="dropT">Pretiahni sem video</span>
+    <span class="drop-s" data-i18n="dropS">alebo klikni a vyber · MP4, WebM, MOV · najviac 15 s do GIF-u</span>
+  </label>
+
+  <!-- ═══ Nastavenie ═══ -->
+  <section class="card" id="setup" hidden>
+    <div class="fname" id="fname"></div>
+    <div class="fsub" id="fmeta"></div>
+
+    <video id="video" controls muted playsinline preload="auto"></video>
+
+    <!-- Orezanie posuvníkmi (keď prehliadač video prečíta) -->
+    <div class="trim" id="trimSlide">
+      <div class="trim-row">
+        <label for="tStart" data-i18n="start">Začiatok</label>
+        <input type="range" id="tStart" min="0" max="1" step="0.01" value="0">
+        <output id="oStart">0.0 s</output>
+        <button class="btn sm" id="setStart" type="button" data-i18n="setHere">= aktuálna pozícia</button>
+      </div>
+      <div class="trim-row">
+        <label for="tEnd" data-i18n="end">Koniec</label>
+        <input type="range" id="tEnd" min="0" max="1" step="0.01" value="1">
+        <output id="oEnd">0.0 s</output>
+        <button class="btn sm" id="setEnd" type="button" data-i18n="setHere">= aktuálna pozícia</button>
+      </div>
+    </div>
+
+    <!-- Orezanie číslami (záložná cesta cez ffmpeg — dĺžku videa nepoznáme) -->
+    <div class="num-row" id="trimNum" hidden>
+      <label><span data-i18n="startS">Začiatok (s)</span><input type="number" id="nStart" min="0" step="0.1" value="0"></label>
+      <label><span data-i18n="lenS">Dĺžka (s, max 15)</span><input type="number" id="nLen" min="0.2" max="15" step="0.1" value="5"></label>
+    </div>
+
+    <div class="opts">
+      <span class="row-l">fps</span>
+      <div class="seg" id="segFps"><button type="button" data-v="10">10</button><button type="button" data-v="15" class="on">15</button><button type="button" data-v="20">20</button></div>
+      <span class="row-l" data-i18n="width">Šírka</span>
+      <div class="seg" id="segW"><button type="button" data-v="320">320</button><button type="button" data-v="480" class="on">480</button><button type="button" data-v="640">640</button></div>
+      <span class="row-l" data-i18n="speed">Rýchlosť</span>
+      <div class="seg" id="segSpd"><button type="button" data-v="0.5">0,5×</button><button type="button" data-v="1" class="on">1×</button><button type="button" data-v="2">2×</button></div>
+      <span class="row-l" data-i18n="loop">Slučka</span>
+      <div class="seg" id="segLoop"><button type="button" data-v="1" class="on" data-i18n="yes">áno</button><button type="button" data-v="0" data-i18n="no">nie</button></div>
+    </div>
+
+    <div class="est" id="est"></div>
+
+    <div class="actions">
+      <button class="btn primary" id="go" type="button" data-i18n="go">Vytvoriť GIF</button>
+      <button class="btn" id="reset1" type="button" data-i18n="other">Iné video</button>
+    </div>
+  </section>
+
+  <!-- ═══ Prehliadač video neprečíta → ponuka ffmpeg ═══ -->
+  <section class="card warn" id="fallback" hidden>
+    <h2 data-i18n="fbT">Prehliadač toto video neprehrá</h2>
+    <p class="note" data-i18n="fbP">Často ide o HEVC/MOV z iPhonu. Môžeš skúsiť ffmpeg: stiahne sa ≈ 32 MB (jednorazovo, z plainkit.app) a video spracuje tiež len u teba. Je pomalší, najmä na telefóne.</p>
+    <div class="actions">
+      <button class="btn yel" id="useFF" type="button" data-i18n="fbGo">Skúsiť cez ffmpeg</button>
+      <button class="btn" id="reset2" type="button" data-i18n="other">Iné video</button>
+    </div>
+  </section>
+
+  <!-- ═══ Priebeh ═══ -->
+  <section class="card" id="progress" hidden>
+    <div class="pline"><span id="pstage"></span><span id="ppct">0 %</span></div>
+    <div class="pbar"><div class="pfill" id="pfill"></div></div>
+    <div class="actions"><button class="btn" id="cancel" type="button" data-i18n="cancel">Zrušiť</button></div>
+  </section>
+
+  <!-- ═══ Výsledok ═══ -->
+  <section class="card" id="result" hidden>
+    <h2 data-i18n="resT">Hotovo</h2>
+    <div class="fsub" id="rmeta"></div>
+    <img class="out-img" id="outImg" alt="GIF">
+    <div class="actions">
+      <a class="btn primary" id="dl" download="plainkit.gif" data-i18n="dl">↓ Stiahnuť GIF</a>
+      <button class="btn" id="again" type="button" data-i18n="again">Upraviť nastavenia</button>
+    </div>
+  </section>
+
+  <p class="note err" id="error" hidden></p>
+
+  <section class="info">
+    <div class="info-box">
+      <h2 data-i18n="iHowT">Ako to funguje</h2>
+      <ul>
+        <li data-i18n="iHow1">Prehliadač prehrá video, stránka z neho vyberie snímky a poskladá GIF (knižnica gifenc, 9 kB).</li>
+        <li data-i18n="iHow2">Farby: jedna spoločná paleta pre celý GIF, menej blikania a menší súbor.</li>
+        <li data-i18n="iHow3">Ak prehliadač formát nepozná, ponúkne sa ffmpeg. Stiahne sa až po kliknutí.</li>
+      </ul>
+    </div>
+    <div class="info-box warn">
+      <h2 data-i18n="iLimT">Obmedzenia</h2>
+      <ul>
+        <li data-i18n="iLim1">GIF má najviac 256 farieb. Prechody a pleť môžu byť pásikavé, to je vlastnosť formátu.</li>
+        <li data-i18n="iLim2">GIF nemá zvuk.</li>
+        <li data-i18n="iLim3">Najviac 15 s a šírka 640 px, aby to zvládol aj telefón a súbor nemal desiatky MB.</li>
+        <li data-i18n="iLim4">Odhad veľkosti je hrubý, skutočná veľkosť závisí od toho, koľko sa v zábere hýbe.</li>
+      </ul>
+    </div>
+    <div class="info-box">
+      <h2 data-i18n="iChkT">Ako si to overiť</h2>
+      <ul>
+        <li data-i18n="iChk1">Otvor DevTools → Network: pri vytváraní GIF-u nepribudne žiadna požiadavka. Pri ffmpeg uvidíš len sťahovanie jadra z plainkit.app.</li>
+      </ul>
+    </div>
+  </section>
+  <p class="geek" translate="no">$ ffmpeg -i video.mp4 out.gif <span data-i18n="geek"># len bez terminálu</span></p>
+</main>
+
+<footer class="foot">
+  <a href="/">plainkit.app</a> · <span data-i18n="footTag">bez reklám, bez registrácie, bez sledovania</span><br>
+  <span data-i18n="footPrivacy">Ukladáme len nastavenie jazyka v tvojom prehliadači. Video neopustí tvoje zariadenie.</span><br>
+  <span data-i18n="footLic">GIF: gifenc (MIT). Záložná cesta: ffmpeg.wasm (LGPL/GPL).</span> · <a href="/politika" data-i18n="privacy">Súkromie</a>
+</footer>
+
+<script type="module">
+import { GIFEncoder, quantize, applyPalette } from '/gif/gifenc.esm.js';
+
+const I18N = {
+  sk: {
+    title: 'plainkit · video na GIF',
+    desc: 'Vyrob GIF z videa priamo v prehliadači. Orezanie, rýchlosť, fps. Video sa nikam neodosiela.',
+    h1: 'Video na GIF',
+    lead: 'Vyber krátky úsek videa a sprav z neho GIF. Všetko beží v tvojom prehliadači, video sa nikam neodosiela.',
+    dropT: 'Pretiahni sem video',
+    dropS: 'alebo klikni a vyber · MP4, WebM, MOV · najviac 15 s do GIF-u',
+    start: 'Začiatok', end: 'Koniec', setHere: '= aktuálna pozícia',
+    startS: 'Začiatok (s)', lenS: 'Dĺžka (s, max 15)',
+    width: 'Šírka', speed: 'Rýchlosť', loop: 'Slučka', yes: 'áno', no: 'nie',
+    go: 'Vytvoriť GIF', other: 'Iné video', cancel: 'Zrušiť',
+    fbT: 'Prehliadač toto video neprehrá',
+    fbP: 'Často ide o HEVC/MOV z iPhonu. Môžeš skúsiť ffmpeg: stiahne sa ≈ 32 MB (jednorazovo, z plainkit.app) a video spracuje tiež len u teba. Je pomalší, najmä na telefóne.',
+    fbGo: 'Skúsiť cez ffmpeg',
+    resT: 'Hotovo', dl: '↓ Stiahnuť GIF', again: 'Upraviť nastavenia',
+    iHowT: 'Ako to funguje',
+    iHow1: 'Prehliadač prehrá video, stránka z neho vyberie snímky a poskladá GIF (knižnica gifenc, 9 kB).',
+    iHow2: 'Farby: jedna spoločná paleta pre celý GIF, menej blikania a menší súbor.',
+    iHow3: 'Ak prehliadač formát nepozná, ponúkne sa ffmpeg. Stiahne sa až po kliknutí.',
+    iLimT: 'Obmedzenia',
+    iLim1: 'GIF má najviac 256 farieb. Prechody a pleť môžu byť pásikavé, to je vlastnosť formátu.',
+    iLim2: 'GIF nemá zvuk.',
+    iLim3: 'Najviac 15 s a šírka 640 px, aby to zvládol aj telefón a súbor nemal desiatky MB.',
+    iLim4: 'Odhad veľkosti je hrubý, skutočná veľkosť závisí od toho, koľko sa v zábere hýbe.',
+    iChkT: 'Ako si to overiť',
+    iChk1: 'Otvor DevTools → Network: pri vytváraní GIF-u nepribudne žiadna požiadavka. Pri ffmpeg uvidíš len sťahovanie jadra z plainkit.app.',
+    geek: '# len bez terminálu',
+    footTag: 'bez reklám, bez registrácie, bez sledovania',
+    footPrivacy: 'Ukladáme len nastavenie jazyka v tvojom prehliadači. Video neopustí tvoje zariadenie.',
+    footLic: 'GIF: gifenc (MIT). Záložná cesta: ffmpeg.wasm (LGPL/GPL).',
+    privacy: 'Súkromie',
+    // dynamické
+    meta: '{0} · {1} × {2} px · {3}',
+    metaFF: '{0} · formát prehliadač nepozná',
+    est: '{0} snímok · {1} × {2} px · prehrá sa {3}',
+    estSize: '≈ {0} (hrubý odhad)',
+    estClamp: 'Úsek skrátený na 15 s.',
+    stLoad: 'Načítavam video…',
+    stPal: 'Počítam paletu farieb…',
+    stEnc: 'Skladám snímky… {0}/{1}',
+    stFin: 'Dokončujem…',
+    stFFdl: 'Sťahujem ffmpeg (≈ 32 MB, jednorazovo)…',
+    stFFinit: 'Inicializujem ffmpeg…',
+    stFFrun: 'ffmpeg pracuje…',
+    rmeta: '{0} × {1} px · {2} snímok · {3}',
+    rmetaFF: '{0} · vytvorené cez ffmpeg',
+    errSeek: 'Nepodarilo sa prečítať snímku z videa. Skús iný úsek alebo iný prehliadač.',
+    errFF: 'ffmpeg skončil chybou. Skontroluj začiatok a dĺžku, prípadne video nemusí obsahovať obraz.',
+    errFFload: 'ffmpeg sa nepodarilo načítať: {0}',
+    errEmpty: 'Úsek je príliš krátky.',
+    big: 'Veľký súbor ({0}). ffmpeg ho celý načíta do pamäte, na telefóne to môže zlyhať.'
+  },
+  en: {
+    title: 'plainkit · video to GIF',
+    desc: 'Make a GIF from a video right in your browser. Trim, speed, fps. Nothing is uploaded.',
+    h1: 'Video to GIF',
+    lead: 'Pick a short part of a video and turn it into a GIF. Everything runs in your browser, the video is never uploaded.',
+    dropT: 'Drop a video here',
+    dropS: 'or click to choose · MP4, WebM, MOV · up to 15 s into the GIF',
+    start: 'Start', end: 'End', setHere: '= current position',
+    startS: 'Start (s)', lenS: 'Length (s, max 15)',
+    width: 'Width', speed: 'Speed', loop: 'Loop', yes: 'yes', no: 'no',
+    go: 'Make GIF', other: 'Other video', cancel: 'Cancel',
+    fbT: "Your browser can't play this video",
+    fbP: "Often HEVC/MOV from an iPhone. You can try ffmpeg: it downloads ≈ 32 MB (once, from plainkit.app) and also processes the video only on your device. It's slower, especially on phones.",
+    fbGo: 'Try with ffmpeg',
+    resT: 'Done', dl: '↓ Download GIF', again: 'Change settings',
+    iHowT: 'How it works',
+    iHow1: 'Your browser plays the video, the page grabs frames and assembles the GIF (gifenc library, 9 kB).',
+    iHow2: 'Colours: one shared palette for the whole GIF, less flicker and a smaller file.',
+    iHow3: "If your browser doesn't know the format, ffmpeg is offered. It downloads only after you click.",
+    iLimT: 'Limits',
+    iLim1: 'GIF has at most 256 colours. Gradients and skin can look banded, that is the format.',
+    iLim2: 'GIF has no sound.',
+    iLim3: 'Up to 15 s and 640 px wide, so phones can handle it and the file is not tens of MB.',
+    iLim4: 'The size estimate is rough, the real size depends on how much moves in the shot.',
+    iChkT: 'How to check',
+    iChk1: 'Open DevTools → Network: no request appears while the GIF is made. With ffmpeg you will only see the core downloading from plainkit.app.',
+    geek: '# just without the terminal',
+    footTag: 'no ads, no signup, no tracking',
+    footPrivacy: 'We only store your language setting in your browser. The video never leaves your device.',
+    footLic: 'GIF: gifenc (MIT). Fallback: ffmpeg.wasm (LGPL/GPL).',
+    privacy: 'Privacy',
+    meta: '{0} · {1} × {2} px · {3}',
+    metaFF: "{0} · format not supported by the browser",
+    est: '{0} frames · {1} × {2} px · plays {3}',
+    estSize: '≈ {0} (rough estimate)',
+    estClamp: 'Range shortened to 15 s.',
+    stLoad: 'Loading video…',
+    stPal: 'Computing colour palette…',
+    stEnc: 'Assembling frames… {0}/{1}',
+    stFin: 'Finishing…',
+    stFFdl: 'Downloading ffmpeg (≈ 32 MB, once)…',
+    stFFinit: 'Starting ffmpeg…',
+    stFFrun: 'ffmpeg is working…',
+    rmeta: '{0} × {1} px · {2} frames · {3}',
+    rmetaFF: '{0} · made with ffmpeg',
+    errSeek: "Couldn't read a frame from the video. Try another range or another browser.",
+    errFF: 'ffmpeg failed. Check the start and length, or the video may have no picture.',
+    errFFload: "Couldn't load ffmpeg: {0}",
+    errEmpty: 'The range is too short.',
+    big: 'Large file ({0}). ffmpeg loads it fully into memory, this may fail on a phone.'
+  }
+};
+
+let lang = 'sk';
+const t = (k, ...a) => (I18N[lang][k] ?? k).replace(/\{(\d)\}/g, (_, i) => a[i]);
+const $ = id => document.getElementById(id);
+
+// ── konštanty ──
+const MAX_LEN = 15;           // s
+const BIG = 100 * 1024 * 1024; // 100 MB — varovanie pre ffmpeg
+const FF = '/zvuk/';          // ffmpeg.wasm je už nasadený pre /zvuk — rovnaké URL = zdieľaná cache prehliadača
+
+// ── stav ──
+let file = null, srcUrl = null, outUrl = null;
+let mode = 'browser';         // 'browser' | 'ffmpeg'
+let opt = { fps: 15, w: 480, spd: 1, loop: true };
+let busy = false, cancelled = false;
+let ffmpeg = null, ffLoading = null;
+let lastResult = null;        // pre prekreslenie pri zmene jazyka
+let fbTimer = null;
+
+const video = $('video');
+const fmtBytes = b => b < 1024 ? b + ' B' : b < 1048576 ? (b / 1024).toFixed(0) + ' kB' : (b / 1048576).toFixed(1).replace('.', lang === 'sk' ? ',' : '.') + ' MB';
+const fmtS = s => s.toFixed(1).replace('.', lang === 'sk' ? ',' : '.') + ' s';
+const show = (id, on) => { $(id).hidden = !on; };
+const err = msg => { $('error').textContent = msg || ''; show('error', !!msg); };
+
+// ═══ Jazyk ═══
+function applyLang() {
+  document.documentElement.lang = lang;
+  $('lang-sk').classList.toggle('active', lang === 'sk');
+  $('lang-en').classList.toggle('active', lang === 'en');
+  document.querySelectorAll('[data-i18n]').forEach(e => { const k = e.dataset.i18n; if (I18N[lang][k]) e.textContent = I18N[lang][k]; });
+  document.title = t('title');
+  $('meta-desc').setAttribute('content', t('desc'));
+  renderMeta(); renderTrim(); renderEst(); renderResult();
+}
+function setLang(l) { lang = l; try { localStorage.setItem('pk_lang', l); } catch (e) {} applyLang(); }
+$('lang-sk').addEventListener('click', () => setLang('sk'));
+$('lang-en').addEventListener('click', () => setLang('en'));
+
+// ═══ Výber súboru ═══
+function reset() {
+  cancelled = true;
+  clearTimeout(fbTimer);
+  if (srcUrl) URL.revokeObjectURL(srcUrl);
+  if (outUrl) URL.revokeObjectURL(outUrl);
+  srcUrl = outUrl = null; file = null; lastResult = null;
+  video.removeAttribute('src'); video.load();
+  ['setup', 'fallback', 'progress', 'result'].forEach(id => show(id, false));
+  show('drop', true); err('');
+  $('file').value = '';
+}
+
+function pick(f) {
+  if (!f) return;
+  reset();
+  cancelled = false;
+  file = f; mode = 'browser';
+  srcUrl = URL.createObjectURL(f);
+  show('drop', false);
+  show('setup', true); show('trimSlide', true); show('trimNum', false);
+  video.hidden = false;
+  $('go').disabled = true;
+  $('fname').textContent = f.name || 'video';
+  $('fmeta').textContent = t('stLoad');
+  video.src = srcUrl;
+  // Niektoré prehliadače pri neznámom kodeku nevyhlásia chybu, len nič nespravia.
+  fbTimer = setTimeout(() => { if (!video.videoWidth) toFallback(); }, 8000);
+}
+
+video.addEventListener('loadedmetadata', () => {
+  if (mode !== 'browser' || !file) return;
+  // Chrome pri HEVC často prehrá zvuk, ale obraz nie → videoWidth = 0.
+  if (!video.videoWidth || !isFinite(video.duration)) { toFallback(); return; }
+  clearTimeout(fbTimer);
+  const d = video.duration;
+  ['tStart', 'tEnd'].forEach(id => { $(id).max = d.toFixed(2); });
+  $('tStart').value = 0;
+  $('tEnd').value = Math.min(d, 5).toFixed(2);
+  $('go').disabled = false;
+  renderMeta(); renderTrim(); renderEst();
+});
+video.addEventListener('error', () => { if (mode === 'browser' && file) toFallback(); });
+
+function toFallback() {
+  clearTimeout(fbTimer);
+  if (mode === 'ffmpeg' || !file) return;
+  mode = 'ffmpeg';
+  video.removeAttribute('src'); video.load(); video.hidden = true;
+  show('trimSlide', false);
+  $('go').disabled = true;
+  show('fallback', true);
+  renderMeta(); renderEst();
+}
+
+$('useFF').addEventListener('click', () => {
+  show('fallback', false);
+  show('trimNum', true);
+  $('go').disabled = false;
+  renderEst();
+  if (file.size > BIG) err(t('big', fmtBytes(file.size))); else err('');
+});
+
+$('file').addEventListener('change', e => pick(e.target.files[0]));
+const drop = $('drop');
+['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => { const f = e.dataTransfer.files && e.dataTransfer.files[0]; if (f) pick(f); });
+$('reset1').addEventListener('click', reset);
+$('reset2').addEventListener('click', reset);
+
+// ═══ Orezanie ═══
+function range() {
+  if (mode === 'ffmpeg') {
+    const s = Math.max(0, parseFloat($('nStart').value) || 0);
+    const l = Math.min(MAX_LEN, Math.max(0, parseFloat($('nLen').value) || 0));
+    return { s, e: s + l, clamped: (parseFloat($('nLen').value) || 0) > MAX_LEN };
+  }
+  let s = parseFloat($('tStart').value) || 0, e = parseFloat($('tEnd').value) || 0;
+  if (e < s) [s, e] = [e, s];
+  const clamped = e - s > MAX_LEN;
+  if (clamped) e = s + MAX_LEN;
+  return { s, e, clamped };
+}
+function renderTrim() {
+  if (mode !== 'browser') return;
+  const r = range();
+  $('oStart').textContent = fmtS(r.s);
+  $('oEnd').textContent = fmtS(r.e);
+}
+['tStart', 'tEnd'].forEach(id => $(id).addEventListener('input', () => {
+  renderTrim(); renderEst();
+  const v = parseFloat($(id).value);
+  if (isFinite(v)) video.currentTime = v; // náhľad snímky na posuvníku
+}));
+['nStart', 'nLen'].forEach(id => $(id).addEventListener('input', renderEst));
+$('setStart').addEventListener('click', () => { $('tStart').value = video.currentTime.toFixed(2); renderTrim(); renderEst(); });
+$('setEnd').addEventListener('click', () => { $('tEnd').value = video.currentTime.toFixed(2); renderTrim(); renderEst(); });
+
+// ═══ Nastavenia ═══
+function seg(id, key, parse) {
+  $(id).addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    opt[key] = parse(b.dataset.v);
+    [...$(id).children].forEach(x => x.classList.toggle('on', x === b));
+    renderEst();
+  });
+}
+seg('segFps', 'fps', Number);
+seg('segW', 'w', Number);
+seg('segSpd', 'spd', Number);
+seg('segLoop', 'loop', v => v === '1');
+
+// Rozmer výstupu: nezväčšujeme nad pôvodnú šírku, výška párna kvôli ffmpeg.
+function outSize() {
+  if (mode === 'ffmpeg' || !video.videoWidth) return null;
+  const w = Math.min(opt.w, video.videoWidth);
+  const h = Math.max(2, Math.round(video.videoHeight * w / video.videoWidth / 2) * 2);
+  return { w, h };
+}
+function frameCount(r) { return Math.max(1, Math.floor((r.e - r.s) * opt.fps)); }
+
+function renderMeta() {
+  if (!file) return;
+  if (mode === 'ffmpeg') { $('fmeta').textContent = t('metaFF', fmtBytes(file.size)); return; }
+  if (!video.videoWidth) return;
+  $('fmeta').textContent = t('meta', fmtBytes(file.size), video.videoWidth, video.videoHeight, fmtS(video.duration));
+}
+function renderEst() {
+  if (!file) { $('est').textContent = ''; return; }
+  const r = range(), n = frameCount(r), sz = outSize();
+  const play = fmtS((r.e - r.s) / opt.spd);
+  const parts = [];
+  if (sz) {
+    parts.push(t('est', n, sz.w, sz.h, play));
+    // ≈ 0,4 B/pixel/snímka — hrubé, zo skúseností s videom bez ditheringu
+    parts.push('<span class="y">' + t('estSize', fmtBytes(n * sz.w * sz.h * 0.4)) + '</span>');
+  } else {
+    parts.push(t('est', n, opt.w, '?', play));
+  }
+  if (r.clamped) parts.push('<span class="y">' + t('estClamp') + '</span>');
+  $('est').innerHTML = parts.join('<br>');
+}
+
+// ═══ Priebeh ═══
+function setP(stage, p) {
+  $('pstage').textContent = stage;
+  const v = Math.max(0, Math.min(100, p));
+  $('pfill').style.width = v + '%';
+  $('ppct').textContent = Math.round(v) + ' %';
+}
+$('cancel').addEventListener('click', () => {
+  cancelled = true;
+  if (ffmpeg && mode === 'ffmpeg') { try { ffmpeg.terminate(); } catch (e) {} ffmpeg = null; ffLoading = null; }
+});
+
+// ═══ Výsledok ═══
+function setResult(bytes, info) {
+  if (outUrl) URL.revokeObjectURL(outUrl);
+  const blob = new Blob([bytes], { type: 'image/gif' });
+  outUrl = URL.createObjectURL(blob);
+  lastResult = { ...info, size: blob.size };
+  $('outImg').src = outUrl;
+  $('dl').href = outUrl;
+  $('dl').download = (file.name || 'video').replace(/\.[^.]+$/, '') + '.gif';
+  renderResult();
+  show('result', true);
+}
+function renderResult() {
+  if (!lastResult) return;
+  const r = lastResult;
+  $('rmeta').textContent = r.ff ? t('rmetaFF', fmtBytes(r.size)) : t('rmeta', r.w, r.h, r.n, fmtBytes(r.size));
+}
+$('again').addEventListener('click', () => { show('result', false); show('setup', true); });
+
+// ═══ Tlačidlo Vytvoriť ═══
+$('go').addEventListener('click', async () => {
+  if (busy || !file) return;
+  const r = range();
+  if (r.e - r.s < 0.05) { err(t('errEmpty')); return; }
+  err('');
+  busy = true; cancelled = false;
+  show('setup', false); show('result', false); show('progress', true);
+  try {
+    if (mode === 'browser') await makeBrowser(r);
+    else await makeFF(r);
+  } catch (e) {
+    if (!cancelled) { console.error(e); err(e && e.userMsg ? e.userMsg : (mode === 'ffmpeg' ? t('errFF') : t('errSeek'))); }
+  } finally {
+    busy = false;
+    show('progress', false);
+    if ($('result').hidden) show('setup', true);
+  }
+});
+
+// ═══ Cesta 1: prehliadač + gifenc ═══
+// Posunie video na čas t a počká, kým je snímka pripravená.
+function seekTo(tm) {
+  return new Promise((res, rej) => {
+    if (Math.abs(video.currentTime - tm) < 0.0005 && video.readyState >= 2) { res(); return; }
+    const to = setTimeout(() => { cleanup(); rej(new Error('seek timeout')); }, 6000);
+    const ok = () => { cleanup(); res(); };
+    const cleanup = () => { clearTimeout(to); video.removeEventListener('seeked', ok); };
+    video.addEventListener('seeked', ok);
+    video.currentTime = tm;
+  });
+}
+
+// GIF ukladá oneskorenie v stotinách sekundy. Zaokrúhľujeme kumulatívne,
+// aby celková dĺžka sedela (15 fps = 7,7,6,7,7,6… cs, nie stále 7).
+function delays(n) {
+  const frame = 100 / opt.fps / opt.spd; // cs
+  const out = [];
+  for (let i = 0; i < n; i++) out.push(Math.max(2, Math.round((i + 1) * frame) - Math.round(i * frame)) * 10);
+  return out;
+}
+
+async function makeBrowser(r) {
+  video.pause();
+  const { w, h } = outSize();
+  const n = frameCount(r);
+  const times = [];
+  const dEnd = video.duration - 0.001;
+  for (let i = 0; i < n; i++) times.push(Math.min(dEnd, r.s + (i + 0.5) / opt.fps));
+
+  const cv = document.createElement('canvas');
+  cv.width = w; cv.height = h;
+  const ctx = cv.getContext('2d', { willReadFrequently: true });
+  const grab = async tm => {
+    await seekTo(tm);
+    ctx.drawImage(video, 0, 0, w, h);
+    return ctx.getImageData(0, 0, w, h).data;
+  };
+
+  // 1) Paleta zo vzorky snímok (najviac 12) — jedna pre celý GIF.
+  setP(t('stPal'), 0);
+  const k = Math.min(n, 12);
+  const sample = new Uint8ClampedArray(k * w * h * 4);
+  for (let j = 0; j < k; j++) {
+    if (cancelled) return;
+    const idx = Math.floor((j + 0.5) * n / k);
+    sample.set(await grab(times[idx]), j * w * h * 4);
+    setP(t('stPal'), (j + 1) / k * 10);
+  }
+  const palette = quantize(sample, 256);
+
+  // 2) Snímky jedna po druhej — v pamäti držíme len jednu.
+  const gif = GIFEncoder();
+  const dl = delays(n);
+  for (let i = 0; i < n; i++) {
+    if (cancelled) return;
+    const px = await grab(times[i]);
+    const index = applyPalette(px, palette);
+    gif.writeFrame(index, w, h, i === 0
+      ? { palette, delay: dl[i], repeat: opt.loop ? 0 : -1 }
+      : { delay: dl[i] });
+    setP(t('stEnc', i + 1, n), 10 + (i + 1) / n * 88);
+  }
+  setP(t('stFin'), 99);
+  gif.finish();
+  if (cancelled) return;
+  setResult(gif.bytes(), { w, h, n });
+}
+
+// ═══ Cesta 2: ffmpeg.wasm (zdieľaný s /zvuk, načíta sa až na klik) ═══
+async function toBlobURL(url, type) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(url + ' ' + res.status);
+  return URL.createObjectURL(new Blob([await res.arrayBuffer()], { type }));
+}
+async function ensureFF() {
+  if (ffmpeg) return ffmpeg;
+  if (ffLoading) return ffLoading;
+  ffLoading = (async () => {
+    const { FFmpeg } = await import(FF + 'index.js');
+    const ff = new FFmpeg();
+    ff.on('progress', ({ progress: p }) => { if (p >= 0 && p <= 1) setP(t('stFFrun'), 30 + p * 69); });
+    setP(t('stFFdl'), 0);
+    // .wasm je rozdelený na 2 časti (limit Cloudflare Pages 25 MB/súbor) — spojíme späť.
+    const parts = ['ffmpeg-core.wasm.part00', 'ffmpeg-core.wasm.part01'];
+    const bufs = [];
+    for (let i = 0; i < parts.length; i++) {
+      const res = await fetch(FF + parts[i]);
+      if (!res.ok) throw new Error(parts[i] + ' ' + res.status);
+      bufs.push(await res.arrayBuffer());
+      setP(t('stFFdl'), (i + 1) / parts.length * 25);
+    }
+    const wasmURL = URL.createObjectURL(new Blob(bufs, { type: 'application/wasm' }));
+    const coreURL = new URL(FF + 'ffmpeg-core.js', location.origin).href;
+    const classWorkerURL = await toBlobURL(FF + 'ffmpeg-core.worker.js', 'text/javascript');
+    setP(t('stFFinit'), 28);
+    await ff.load({ coreURL, wasmURL, classWorkerURL });
+    ffmpeg = ff;
+    return ff;
+  })();
+  try { return await ffLoading; }
+  catch (e) { ffLoading = null; const x = new Error('load'); x.userMsg = t('errFFload', e.message || e); throw x; }
+}
+
+async function makeFF(r) {
+  const ff = await ensureFF();
+  if (cancelled) return;
+  const ext = ((file.name || '').match(/\.[a-z0-9]{1,5}$/i) || ['.mp4'])[0].toLowerCase();
+  const inName = 'in' + ext, outName = 'out.gif';
+  await ff.writeFile(inName, new Uint8Array(await file.arrayBuffer()));
+  setP(t('stFFrun'), 30);
+  const vf =
+    `[0:v]setpts=PTS/${opt.spd},fps=${opt.fps},scale='min(${opt.w},iw)':-2:flags=lanczos,split[a][b];` +
+    `[a]palettegen=max_colors=256:stats_mode=diff[p];` +
+    `[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle`;
+  const args = ['-ss', r.s.toFixed(2), '-t', (r.e - r.s).toFixed(2), '-i', inName,
+    '-filter_complex', vf, '-loop', opt.loop ? '0' : '-1', outName];
+  let code;
+  try { code = await ff.exec(args); }
+  finally { try { await ff.deleteFile(inName); } catch (e) {} }
+  if (cancelled) return;
+  if (code !== 0) throw new Error('ffmpeg exit ' + code);
+  const data = await ff.readFile(outName);
+  try { await ff.deleteFile(outName); } catch (e) {}
+  setP(t('stFin'), 100);
+  setResult(data, { ff: true });
+}
+
+// ═══ Štart ═══
+try { const s = localStorage.getItem('pk_lang'); if (s === 'en' || s === 'sk') lang = s; } catch (e) {}
+applyLang();
+</script>
+</body>
+</html>
